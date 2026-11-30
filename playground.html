@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>恐龙小乐园</title>
+<style>
+  :root{
+    --bg:#eef6e9; --card:#fffdf6; --ink:#3d4a3a; --soft:#7b8a76;
+    --green:#8cc084; --sand:#e9d3a6; --sky:#d9ecf2; --shadow:0 6px 0 rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; touch-action:manipulation; overflow:hidden;}
+  button{font-family:inherit; color:inherit; cursor:pointer; border:none; touch-action:manipulation;}
+  .screen{position:absolute; inset:0; display:none; flex-direction:column; align-items:center; padding:16px; overflow-y:auto;}
+  .screen.show{display:flex; animation:fade .5s ease;}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+
+  /* top bar */
+  .bar{width:100%; max-width:900px; display:flex; justify-content:space-between; align-items:center; min-height:72px;}
+  .round{width:68px; height:68px; border-radius:50%; background:var(--card); font-size:34px; box-shadow:var(--shadow);}
+  .round:active{transform:translateY(3px); box-shadow:0 3px 0 rgba(0,0,0,.08);}
+  .title{font-size:30px; font-weight:700; letter-spacing:2px;}
+
+  /* home */
+  .home-title{font-size:44px; font-weight:800; margin:6px 0 4px; color:#4f7a48;}
+  .home-sub{font-size:20px; color:var(--soft); margin-bottom:18px;}
+  .menu{display:grid; grid-template-columns:repeat(2, minmax(150px, 300px)); gap:22px; width:100%; justify-content:center;}
+  .menu button{background:var(--card); border-radius:28px; padding:28px 10px 24px; box-shadow:var(--shadow);
+    display:flex; flex-direction:column; align-items:center; gap:6px; font-size:26px; font-weight:700;}
+  .menu button:active{transform:translateY(3px);}
+  .menu .ic{font-size:64px; line-height:1.1;}
+  .menu .feed{background:#fbe9d0;} .menu .dig{background:#f3e2bf;} .menu .match{background:#dcebf7;} .menu .book{background:#e5f2dc;}
+
+  /* feed */
+  .stage{width:100%; max-width:640px; background:linear-gradient(#d9ecf2 0 62%, #cfe6b8 62%); border-radius:32px;
+    box-shadow:var(--shadow); padding:10px; display:flex; flex-direction:column; align-items:center; position:relative;}
+  .dino-big{width:min(80vw, 460px); height:auto;}
+  .name{font-size:34px; font-weight:800; margin:4px 0 0;}
+  .msg{min-height:64px; font-size:24px; text-align:center; margin:10px 12px; line-height:1.5; max-width:620px;}
+  .foods{display:flex; gap:26px; margin:6px 0 10px;}
+  .food{width:150px; height:150px; border-radius:30px; background:var(--card); box-shadow:var(--shadow);
+    font-size:70px; display:flex; flex-direction:column; align-items:center; justify-content:center;}
+  .food span{font-size:24px; font-weight:700;}
+  .food.hint{outline:6px solid #f3c969; animation:breathe 2s ease-in-out infinite;}
+  @keyframes breathe{50%{transform:scale(1.05);}}
+  .big-btn{background:#8cc084; color:#fff; font-size:28px; font-weight:700; padding:16px 40px; border-radius:40px; box-shadow:var(--shadow); margin:6px;}
+  .big-btn:active{transform:translateY(3px);}
+  .hidden{visibility:hidden;}
+  .happy{animation:hop 1.6s ease-in-out;}
+  @keyframes hop{20%{transform:translateY(-14px);} 40%{transform:translateY(0);} 60%{transform:translateY(-8px);} 80%{transform:translateY(0);}}
+  .shake{animation:nod 1.4s ease-in-out;}
+  @keyframes nod{25%{transform:rotate(-3deg);} 75%{transform:rotate(3deg);}}
+  .heart{position:absolute; font-size:40px; pointer-events:none; animation:float 2.4s ease-out forwards;}
+  @keyframes float{from{opacity:1; transform:translateY(0);} to{opacity:0; transform:translateY(-140px);}}
+
+  /* dig */
+  .dig-box{position:relative; width:min(92vw, 620px); aspect-ratio:10/7; border-radius:32px; overflow:hidden; box-shadow:var(--shadow); background:#d8c08e; touch-action:none;}
+  .dig-box svg{position:absolute; inset:6%; width:88%; height:88%;}
+  .dig-box canvas{position:absolute; inset:0; width:100%; height:100%; touch-action:none; transition:opacity 1.5s ease;}
+  .progress{width:min(80vw,420px); height:22px; background:#fff; border-radius:12px; overflow:hidden; margin:12px 0 0; box-shadow:inset 0 0 0 2px #e4dcc6;}
+  .progress div{height:100%; width:0; background:#e2b85f; transition:width .4s;}
+
+  /* match */
+  .grid{display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; width:min(94vw, 640px);}
+  .grid.g4{grid-template-columns:repeat(4, 1fr);}
+  .tile{aspect-ratio:1; perspective:600px; background:none; padding:0;}
+  .tile .in{position:relative; width:100%; height:100%; transition:transform .6s ease; transform-style:preserve-3d;}
+  .tile.open .in{transform:rotateY(180deg);}
+  .face{position:absolute; inset:0; border-radius:24px; backface-visibility:hidden; -webkit-backface-visibility:hidden; box-shadow:var(--shadow);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;}
+  .back{background:#f6ecd4; font-size:min(14vw, 80px);}
+  .front{background:#fff; transform:rotateY(180deg); padding:6px;}
+  .front svg{width:100%; height:72%;}
+  .front b{font-size:min(4.2vw, 22px);}
+  .tile.done .front{background:#e9f5e1;}
+  .seg{display:flex; gap:10px; margin-bottom:12px;}
+  .seg button{background:var(--card); font-size:22px; padding:10px 20px; border-radius:20px; box-shadow:var(--shadow);}
+  .seg button.on{background:#8cc084; color:#fff;}
+
+  /* book */
+  .bookgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:16px; width:min(94vw, 860px);}
+  .sticker{background:var(--card); border-radius:24px; padding:8px; box-shadow:var(--shadow); display:flex; flex-direction:column; align-items:center;}
+  .sticker svg{width:100%; height:auto;}
+  .sticker b{font-size:22px; margin:2px 0 6px;}
+  .sticker.locked{background:#ece9df;}
+  .sticker.locked b{color:#aaa49a;}
+  .count{font-size:24px; margin:6px 0 14px; color:var(--soft);}
+  .detail{position:fixed; inset:0; background:rgba(238,246,233,.97); display:none; flex-direction:column; align-items:center; justify-content:center; padding:20px; z-index:5;}
+  .detail.show{display:flex; animation:fade .4s ease;}
+  .tag{display:inline-block; background:#fff; border-radius:16px; padding:6px 14px; margin:4px; font-size:20px; box-shadow:0 3px 0 rgba(0,0,0,.06);}
+  .small-link{background:none; color:#b0ab9e; font-size:16px; margin:22px 0 10px; text-decoration:underline;}
+
+  @media (max-width:520px){
+    .menu{grid-template-columns:repeat(2, 1fr); gap:14px;}
+    .menu .ic{font-size:48px;} .menu button{font-size:22px;}
+    .food{width:120px; height:120px; font-size:56px;}
+    .home-title{font-size:34px;}
+  }
+</style>
+</head>
+<body>
+
+<!-- 首页 -->
+<section class="screen show" id="home">
+  <div class="bar"><span></span><button class="round" id="soundBtn" aria-label="声音">🔇</button></div>
+  <div class="home-title">🦕 恐龙小乐园 🦖</div>
+  <div class="home-sub">你想玩什么？</div>
+  <div class="menu">
+    <button class="feed" data-go="feed"><span class="ic">🍃</span>喂恐龙</button>
+    <button class="dig" data-go="dig"><span class="ic">⛏️</span>挖化石</button>
+    <button class="match" data-go="match"><span class="ic">🥚</span>找一样</button>
+    <button class="book" data-go="book"><span class="ic">📖</span>恐龙书</button>
+  </div>
+</section>
+
+<!-- 喂恐龙 -->
+<section class="screen" id="feed">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><span class="title">喂恐龙</span><button class="round snd" aria-label="声音">🔇</button></div>
+  <div class="stage"><div id="feedDino"></div><div class="name" id="feedName"></div></div>
+  <div class="msg" id="feedMsg"></div>
+  <div class="foods" id="foods">
+    <button class="food" data-food="plant">🌿<span>叶子</span></button>
+    <button class="food" data-food="meat">🍖<span>肉</span></button>
+  </div>
+  <button class="big-btn hidden" id="feedNext">下一只 ➜</button>
+</section>
+
+<!-- 挖化石 -->
+<section class="screen" id="dig">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><span class="title">挖化石</span><button class="round snd" aria-label="声音">🔇</button></div>
+  <div class="msg" id="digMsg">用手指把沙子擦掉吧 👆</div>
+  <div class="dig-box" id="digBox"><div id="fossil"></div><canvas id="sand"></canvas></div>
+  <div class="progress"><div id="digBar"></div></div>
+  <button class="big-btn hidden" id="digNext">再挖一个 ➜</button>
+</section>
+
+<!-- 找一样 -->
+<section class="screen" id="match">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><span class="title">找一样</span><button class="round snd" aria-label="声音">🔇</button></div>
+  <div class="seg"><button data-pairs="2">2 对</button><button data-pairs="3" class="on">3 对</button><button data-pairs="4">4 对</button><button data-pairs="6">6 对</button></div>
+  <div class="msg" id="matchMsg">打开恐龙蛋，找两个一样的恐龙</div>
+  <div class="grid" id="grid"></div>
+  <button class="big-btn hidden" id="matchNext">再玩一次 ➜</button>
+</section>
+
+<!-- 恐龙书 -->
+<section class="screen" id="book">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><span class="title">我的恐龙书</span><button class="round snd" aria-label="声音">🔇</button></div>
+  <div class="count" id="bookCount"></div>
+  <div class="bookgrid" id="bookGrid"></div>
+  <button class="small-link" id="resetBtn">清空恐龙书（家长用）</button>
+</section>
+
+<div class="detail" id="detail">
+  <div id="detailDino" style="width:min(80vw,460px)"></div>
+  <div class="name" id="detailName"></div>
+  <div id="detailTags"></div>
+  <div class="msg" id="detailFact"></div>
+  <div><button class="big-btn" id="detailSay" style="background:#7fb3d5">🔊 听一听</button><button class="big-btn" id="detailClose">好的 ✓</button></div>
+</div>
+
+<script>
+/* ================= 恐龙资料 ================= */
+const DINOS = [
+  {id:'trex', name:'霸王龙', diet:'meat', color:'#e08a6d', size:'很大，有一辆公交车那么长',
+   fact:'霸王龙的牙齿像香蕉一样大。它的小手臂短短的，但是腿很有力气。'},
+  {id:'tri', name:'三角龙', diet:'plant', color:'#7fb3d5', size:'和大象差不多大',
+   fact:'三角龙头上有三只角，脖子后面有一个大大的“盾牌”。'},
+  {id:'steg', name:'剑龙', diet:'plant', color:'#9cc77e', size:'和一辆小卡车差不多长',
+   fact:'剑龙的背上有两排骨板，尾巴上有四根尖尖的刺。'},
+  {id:'brach', name:'腕龙', diet:'plant', color:'#b7a3d6', size:'非常非常高，能看到四层楼的窗户',
+   fact:'腕龙的脖子很长很长，可以吃到大树顶上的叶子。'},
+  {id:'anky', name:'甲龙', diet:'plant', color:'#c9a96e', size:'和一辆小汽车差不多长',
+   fact:'甲龙身上像穿了盔甲，尾巴尖上有一个圆圆的大锤子。'},
+  {id:'raptor', name:'伶盗龙', diet:'meat', color:'#e7b65a', size:'小小的，和一只火鸡差不多大',
+   fact:'伶盗龙身上长着羽毛，跑得很快，脚上有一个弯弯的大爪子。'},
+  {id:'spino', name:'棘龙', diet:'meat', color:'#5fb3a8', size:'比霸王龙还要长',
+   fact:'棘龙背上有一面大大的“帆”。它很会游泳，最喜欢吃鱼。'},
+  {id:'para', name:'副栉龙', diet:'plant', color:'#e59fb5', size:'和一辆公交车差不多长',
+   fact:'副栉龙头上有一根长长的管子，可以发出像喇叭一样“嘟——”的声音。'},
+  {id:'mamen', name:'马门溪龙', diet:'plant', color:'#8fa8c9', size:'特别长，有四辆公交车那么长',
+   fact:'马门溪龙是在中国发现的！它的脖子是所有恐龙里最长的之一。'},
+  {id:'ptero', name:'无齿翼龙', diet:'meat', color:'#d7a07a', size:'翅膀张开比大人躺下还要宽',
+   fact:'翼龙会在天上飞。它其实不是恐龙，是恐龙的好朋友，最爱吃鱼。'},
+];
+const DIET_TXT = {plant:'叶子 🌿', meat:'肉 🍖'};
+
+/* ================= 画恐龙（原创简笔 SVG） ================= */
+function shade(hex, f){ // f<1 变暗, f>1 变亮
+  const n=parseInt(hex.slice(1),16); let r=n>>16, g=(n>>8)&255, b=n&255;
+  const m=v=>Math.max(0,Math.min(255, f<1? v*f : v+(255-v)*(f-1)));
+  return '#'+[r,g,b].map(v=>Math.round(m(v)).toString(16).padStart(2,'0')).join('');
+}
+function eye(x,y){return `<circle cx="${x}" cy="${y}" r="5.5" fill="#fff" stroke="none"/><circle cx="${x+1.5}" cy="${y}" r="3" fill="#2f2f2f" stroke="none"/><circle cx="${x+2.5}" cy="${y-1.2}" r="1" fill="#fff" stroke="none"/>`;}
+function smile(d){return `<path d="${d}" fill="none" stroke-width="2.5"/>`;}
+const LEGS4 = (y,h,xs)=>xs.map(x=>`<rect x="${x}" y="${y}" width="14" height="${h}" rx="6"/>`).join('');
+
+const SHAPES = {
+  trex:(c,l)=>`
+    <path d="M10 66 Q55 48 86 56 L90 84 Q50 82 10 66Z"/>
+    <rect x="86" y="90" width="15" height="34" rx="6"/><rect x="76" y="116" width="28" height="10" rx="5"/>
+    <ellipse cx="100" cy="72" rx="32" ry="25"/>
+    <rect x="104" y="92" width="15" height="30" rx="6"/><rect x="100" y="116" width="28" height="10" rx="5"/>
+    <path d="M110 56 L124 36 L140 50 L124 74Z"/>
+    <rect x="116" y="16" width="62" height="36" rx="13"/>
+    <path d="M124 80 l12 6" fill="none" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="102" cy="78" rx="18" ry="12" fill="${l}" stroke="none"/>
+    ${eye(156,28)}${smile('M140 42 Q158 49 174 40')}`,
+  tri:(c,l)=>`
+    <path d="M12 78 Q45 66 62 72 L62 90 Q40 88 12 78Z"/>
+    ${LEGS4(92,30,[62,80,112,128])}
+    <ellipse cx="96" cy="80" rx="44" ry="27"/>
+    <ellipse cx="96" cy="88" rx="30" ry="12" fill="${l}" stroke="none"/>
+    <path d="M128 58 Q140 30 160 42 Q168 62 150 86Z" fill="${l}"/>
+    <ellipse cx="158" cy="80" rx="24" ry="16"/>
+    <path d="M150 66 L168 40 L162 70Z" fill="#fff8e6"/><path d="M162 68 L188 52 L172 74Z" fill="#fff8e6"/>
+    <path d="M178 80 L192 72 L184 86Z" fill="#fff8e6"/>
+    ${eye(160,75)}${smile('M166 88 Q174 92 180 88')}`,
+  steg:(c,l)=>`
+    ${[60,78,96,114,130].map((x,i)=>`<path d="M${x-10} ${62-(i%2?0:2)} L${x} ${34+(i==2?-6:i%2*6)} L${x+10} ${62}Z" fill="${shade(c,0.82)}"/>`).join('')}
+    <path d="M8 66 Q40 70 58 78 L58 92 Q34 86 8 66Z"/>
+    <path d="M14 66 l-8 -12 M22 70 l-6 -14 M14 68 l-10 4" fill="none" stroke-width="4" stroke-linecap="round"/>
+    ${LEGS4(94,28,[62,78,110,124])}
+    <ellipse cx="94" cy="82" rx="44" ry="25"/>
+    <ellipse cx="94" cy="92" rx="30" ry="10" fill="${l}" stroke="none"/>
+    <path d="M132 76 Q146 80 150 90 L138 98 Z"/>
+    <ellipse cx="156" cy="94" rx="16" ry="10"/>
+    ${eye(158,90)}${smile('M160 99 Q166 101 170 97')}`,
+  brach:(c,l)=>`
+    <path d="M10 88 Q40 80 62 88 L62 100 Q40 98 10 88Z"/>
+    ${LEGS4(98,30,[64,80,108,124])}
+    <ellipse cx="96" cy="90" rx="40" ry="22"/>
+    <path d="M114 78 Q130 40 140 14 L156 16 Q148 52 132 92Z"/>
+    <ellipse cx="154" cy="16" rx="18" ry="10"/>
+    <ellipse cx="96" cy="98" rx="26" ry="9" fill="${l}" stroke="none"/>
+    ${eye(156,12)}${smile('M160 21 Q166 23 170 19')}`,
+  anky:(c,l)=>`
+    <path d="M60 86 Q36 80 22 80 L22 88 Q40 92 60 96Z"/>
+    <circle cx="16" cy="84" r="11" fill="${shade(c,0.8)}"/>
+    ${LEGS4(98,22,[58,74,112,128])}
+    <path d="M46 98 Q50 58 96 56 Q142 58 148 98Z"/>
+    ${[[70,74],[90,68],[110,70],[128,82],[80,88],[104,86],[60,90]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="${shade(c,0.8)}" stroke="none"/>`).join('')}
+    <path d="M144 84 Q170 76 178 92 Q170 104 146 100Z"/>
+    ${eye(164,88)}${smile('M168 97 Q173 99 177 96')}`,
+  raptor:(c,l)=>`
+    <path d="M8 58 Q50 54 82 66 L84 80 Q46 72 8 58Z"/>
+    <path d="M8 58 l-4 -8 M14 58 l-2 -9" fill="none" stroke-width="3" stroke-linecap="round"/>
+    <path d="M88 84 L82 118 L96 118" fill="none" stroke-width="7" stroke-linecap="round"/>
+    <ellipse cx="100" cy="74" rx="28" ry="17"/>
+    <path d="M106 86 L112 118 L126 118" fill="none" stroke-width="7" stroke-linecap="round"/>
+    <path d="M114 64 Q124 44 134 40 L140 50 Q130 58 124 76Z"/>
+    <ellipse cx="146" cy="44" rx="22" ry="10"/>
+    <path d="M118 80 l10 8 l6 -2" fill="none" stroke-width="4" stroke-linecap="round"/>
+    <path d="M84 60 q6 -10 12 -2 q6 -10 12 -2" fill="none" stroke="${shade(c,0.75)}" stroke-width="3"/>
+    <ellipse cx="102" cy="80" rx="16" ry="8" fill="${l}" stroke="none"/>
+    ${eye(148,40)}${smile('M152 50 Q160 52 166 48')}`,
+  spino:(c,l)=>`
+    <path d="M62 62 Q68 16 100 14 Q130 16 128 60Z" fill="${shade(c,0.78)}"/>
+    <path d="M78 48 L84 26 M96 46 V18 M114 48 L112 24" fill="none" stroke="${shade(c,0.6)}" stroke-width="2.5"/>
+    <path d="M6 72 Q50 58 72 64 L74 86 Q40 84 6 72Z"/>
+    <rect x="80" y="90" width="14" height="32" rx="6"/><rect x="72" y="116" width="26" height="10" rx="5"/>
+    <ellipse cx="96" cy="74" rx="34" ry="22"/>
+    <rect x="98" y="90" width="14" height="30" rx="6"/><rect x="94" y="114" width="26" height="10" rx="5"/>
+    <path d="M118 62 Q132 50 140 50 L144 66 Q132 70 124 82Z"/>
+    <path d="M136 46 Q160 42 190 56 Q190 64 140 66Z"/>
+    <path d="M122 82 l12 8" fill="none" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="98" cy="80" rx="20" ry="10" fill="${l}" stroke="none"/>
+    ${eye(150,51)}${smile('M160 60 Q172 62 184 58')}`,
+  para:(c,l)=>`
+    <path d="M8 74 Q42 62 62 70 L62 90 Q36 86 8 74Z"/>
+    ${LEGS4(92,30,[64,80,108,122])}
+    <ellipse cx="94" cy="80" rx="40" ry="25"/>
+    <ellipse cx="94" cy="88" rx="26" ry="10" fill="${l}" stroke="none"/>
+    <path d="M122 66 Q134 50 142 44 L152 54 Q140 64 132 84Z"/>
+    <path d="M142 40 Q120 20 104 18 Q100 26 108 28 Q124 30 140 48Z" fill="${shade(c,0.8)}"/>
+    <path d="M140 40 Q168 36 178 50 Q170 60 144 58Z"/>
+    ${eye(152,46)}${smile('M160 54 Q168 56 174 52')}`,
+  mamen:(c,l)=>`
+    <path d="M6 92 Q38 84 60 92 L60 104 Q36 102 6 92Z"/>
+    ${LEGS4(100,24,[60,76,104,120])}
+    <ellipse cx="92" cy="92" rx="38" ry="20"/>
+    <path d="M112 82 Q140 60 168 22 L180 30 Q150 70 126 98Z"/>
+    <ellipse cx="180" cy="22" rx="14" ry="8"/>
+    <ellipse cx="92" cy="100" rx="24" ry="8" fill="${l}" stroke="none"/>
+    ${eye(180,18)}${smile('M184 26 Q188 27 191 24')}`,
+  ptero:(c,l)=>`
+    <path d="M98 64 L20 40 Q40 70 70 82 L100 80Z" fill="${l}"/>
+    <path d="M102 64 L180 40 Q160 70 130 82 L100 80Z" fill="${l}"/>
+    <ellipse cx="100" cy="74" rx="16" ry="20"/>
+    <path d="M92 92 l-4 14 M108 92 l4 14" fill="none" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="102" cy="48" rx="14" ry="12"/>
+    <path d="M110 46 L150 54 L112 56Z"/>
+    <path d="M94 42 L66 30 L96 50Z" fill="${shade(c,0.8)}"/>
+    ${eye(104,46)}`,
+};
+function dinoSVG(d, mode){ // mode: 'color' | 'fossil' | 'locked'
+  let c=d.color, l=shade(d.color,1.45), s=shade(d.color,0.6), extra='';
+  if(mode==='fossil'){c='#f4ecd8'; l='#e8dcc0'; s='#a8916a';}
+  if(mode==='locked'){c='#d6d2c8'; l='#d6d2c8'; s='#bdb8ab';}
+  let body=SHAPES[d.id](c,l);
+  if(mode==='locked') body=body.replace(/<circle cx="[\d.]+" cy="[\d.]+" r="(5\.5|3|1)"[^>]*\/>/g,'');
+  return `<svg viewBox="0 0 200 135" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="100" cy="128" rx="70" ry="5" fill="rgba(0,0,0,.08)"/>
+    <g fill="${c}" stroke="${s}" stroke-width="3" stroke-linejoin="round">${body}</g>
+    ${mode==='locked'?'<text x="100" y="86" text-anchor="middle" font-size="40" fill="#fff" font-weight="700">?</text>':''}</svg>`;
+}
+
+/* ================= 声音（默认关闭，柔和） ================= */
+let soundOn = localStorage.getItem('dino_sound')==='1';
+let actx=null;
+function tone(freqs){ // 柔和的小铃声
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+i*0.18;
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.08,t+0.05); g.gain.exponentialRampToValueAtTime(0.001,t+0.8);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.85);
+    });
+  }catch(e){}
+}
+const happyTone=()=>tone([523,659,784]);
+const softTone=()=>tone([440]);
+function say(text){
+  if(!soundOn || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/[🌿🍖➜✓👆🎉🥚]/g,''));
+  u.lang='zh-CN'; u.rate=0.85; u.pitch=1.05; u.volume=0.8;
+  speechSynthesis.speak(u);
+}
+function paintSound(){document.querySelectorAll('#soundBtn,.snd').forEach(b=>b.textContent=soundOn?'🔊':'🔇');}
+document.querySelectorAll('#soundBtn,.snd').forEach(b=>b.onclick=()=>{
+  soundOn=!soundOn; localStorage.setItem('dino_sound',soundOn?'1':'0'); paintSound();
+  if(soundOn){softTone(); say('声音打开了');} else if(window.speechSynthesis) speechSynthesis.cancel();
+});
+paintSound();
+
+/* ================= 收集 ================= */
+let found = JSON.parse(localStorage.getItem('dino_found')||'[]');
+function addFound(id){ if(!found.includes(id)){found.push(id); localStorage.setItem('dino_found',JSON.stringify(found)); return true;} return false; }
+
+/* ================= 页面切换 ================= */
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  ({feed:startFeed, dig:startDig, match:startMatch, book:renderBook})[id]?.();
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+/* ================= 喂恐龙 ================= */
+let feedIdx=-1, feedDone=false;
+function startFeed(){
+  feedIdx=(feedIdx+1)%DINOS.length; feedDone=false;
+  const d=DINOS[feedIdx];
+  document.getElementById('feedDino').innerHTML=`<div class="dino-big">${dinoSVG(d,'color')}</div>`;
+  document.getElementById('feedName').textContent=d.name;
+  setMsg('feedMsg',`${d.name}饿了，它想吃什么呢？`);
+  document.querySelectorAll('.food').forEach(f=>f.classList.remove('hint'));
+  document.getElementById('foods').style.display='flex';
+  document.getElementById('feedNext').classList.add('hidden');
+  say(`${d.name}饿了，它想吃什么呢？`);
+}
+function setMsg(id,t){document.getElementById(id).textContent=t;}
+function hearts(host, emoji){
+  for(let i=0;i<5;i++){const h=document.createElement('div'); h.className='heart'; h.textContent=emoji||'💚';
+    h.style.left=(20+Math.random()*60)+'%'; h.style.top=(30+Math.random()*30)+'%'; h.style.animationDelay=(i*0.25)+'s';
+    host.appendChild(h); setTimeout(()=>h.remove(),3200);}
+}
+document.querySelectorAll('.food').forEach(btn=>btn.onclick=()=>{
+  if(feedDone) return;
+  const d=DINOS[feedIdx], dino=document.querySelector('#feedDino .dino-big');
+  dino.classList.remove('happy','shake'); void dino.offsetWidth;
+  if(btn.dataset.food===d.diet){
+    feedDone=true; dino.classList.add('happy'); hearts(document.querySelector('#feed .stage'));
+    const t=`好吃！谢谢你！${d.fact}`; setMsg('feedMsg',t); happyTone(); say(t);
+    document.querySelectorAll('.food').forEach(f=>f.classList.remove('hint'));
+    document.getElementById('foods').style.display='none';
+    document.getElementById('feedNext').classList.remove('hidden');
+  }else{
+    dino.classList.add('shake');
+    const t=`${d.name}说：我更喜欢吃${DIET_TXT[d.diet]}哦`; setMsg('feedMsg',t); softTone(); say(t);
+    document.querySelector(`.food[data-food="${d.diet}"]`).classList.add('hint');
+  }
+});
+document.getElementById('feedNext').onclick=startFeed;
+
+/* ================= 挖化石 ================= */
+const sand=document.getElementById('sand'), sctx=sand.getContext('2d');
+let digDino=null, digging=false, digDone=false, last=null;
+function startDig(){
+  // 先挖还没收集到的，按顺序，可预测
+  digDino = DINOS.find(d=>!found.includes(d.id)) || DINOS[Math.floor(Math.random()*DINOS.length)];
+  digDone=false;
+  document.getElementById('fossil').innerHTML=dinoSVG(digDino,'fossil');
+  document.getElementById('digNext').classList.add('hidden');
+  document.getElementById('digBar').style.width='0';
+  setMsg('digMsg','用手指把沙子擦掉吧 👆');
+  sand.style.transition='none'; sand.style.opacity=1;
+  requestAnimationFrame(()=>{
+    const r=sand.getBoundingClientRect(); sand.width=Math.round(r.width); sand.height=Math.round(r.height);
+    sctx.globalCompositeOperation='source-over';
+    sctx.fillStyle='#d9b878'; sctx.fillRect(0,0,sand.width,sand.height);
+    for(let i=0;i<900;i++){ // 沙粒
+      sctx.fillStyle=['#cfa964','#e3c58c','#c79f5a','#ead09b'][i%4];
+      sctx.beginPath(); sctx.arc(Math.random()*sand.width,Math.random()*sand.height,1+Math.random()*3,0,7); sctx.fill();
+    }
+    for(let i=0;i<14;i++){ // 小石头
+      sctx.fillStyle='#b89a6a'; sctx.beginPath();
+      sctx.ellipse(Math.random()*sand.width,Math.random()*sand.height,6+Math.random()*8,4+Math.random()*5,Math.random()*3,0,7); sctx.fill();
+    }
+    sctx.globalCompositeOperation='destination-out';
+  });
+  say('用手指把沙子擦掉吧');
+}
+function brush(x,y){
+  const R=Math.max(26, sand.width/14);
+  sctx.lineCap='round'; sctx.lineWidth=R*2;
+  sctx.beginPath(); sctx.moveTo(last?last.x:x, last?last.y:y); sctx.lineTo(x,y); sctx.stroke();
+  sctx.beginPath(); sctx.arc(x,y,R,0,7); sctx.fill();
+  last={x,y};
+}
+let moves=0;
+function pos(e){const r=sand.getBoundingClientRect(); return {x:(e.clientX-r.left)*sand.width/r.width, y:(e.clientY-r.top)*sand.height/r.height};}
+sand.addEventListener('pointerdown',e=>{if(digDone)return; digging=true; last=null; sand.setPointerCapture(e.pointerId); const p=pos(e); brush(p.x,p.y);});
+sand.addEventListener('pointermove',e=>{if(!digging||digDone)return; const p=pos(e); brush(p.x,p.y); if(++moves%12===0) checkDig();});
+['pointerup','pointercancel'].forEach(t=>sand.addEventListener(t,()=>{digging=false; last=null; if(!digDone) checkDig();}));
+function checkDig(){
+  const w=sand.width,h=sand.height, data=sctx.getImageData(0,0,w,h).data; let clear=0,n=0;
+  for(let i=3;i<data.length;i+=4*40){n++; if(data[i]<20) clear++;}
+  const p=clear/n; document.getElementById('digBar').style.width=Math.min(100,p/0.65*100)+'%';
+  if(p>0.65) finishDig();
+}
+function finishDig(){
+  digDone=true; digging=false;
+  sand.style.transition='opacity 1.5s ease'; sand.style.opacity=0;
+  document.getElementById('digBar').style.width='100%';
+  setTimeout(()=>{
+    document.getElementById('fossil').innerHTML=dinoSVG(digDino,'color');
+    const isNew=addFound(digDino.id);
+    const t= isNew ? `你发现了${digDino.name}！它住进你的恐龙书啦。` : `你又发现了${digDino.name}！`;
+    setMsg('digMsg',t+' 🎉'); happyTone(); say(t);
+    hearts(document.getElementById('digBox'),'⭐');
+    document.getElementById('digNext').classList.remove('hidden');
+  },1500);
+}
+document.getElementById('digNext').onclick=startDig;
+
+/* ================= 找一样 ================= */
+let pairs=3, first=null, lock=false, matched=0;
+document.querySelectorAll('[data-pairs]').forEach(b=>b.onclick=()=>{
+  pairs=+b.dataset.pairs; document.querySelectorAll('[data-pairs]').forEach(x=>x.classList.toggle('on',x===b)); startMatch();
+});
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;}
+function startMatch(){
+  first=null; lock=false; matched=0;
+  const pick=shuffle(DINOS.slice()).slice(0,pairs), cards=shuffle([...pick,...pick]);
+  const grid=document.getElementById('grid'); grid.className='grid'+(pairs>=4?' g4':'');
+  grid.innerHTML='';
+  cards.forEach(d=>{
+    const t=document.createElement('button'); t.className='tile'; t.dataset.id=d.id;
+    t.innerHTML=`<div class="in"><div class="face back">🥚</div><div class="face front">${dinoSVG(d,'color')}<b>${d.name}</b></div></div>`;
+    t.onclick=()=>flip(t,d); grid.appendChild(t);
+  });
+  setMsg('matchMsg','打开恐龙蛋，找两个一样的恐龙');
+  document.getElementById('matchNext').classList.add('hidden');
+}
+function flip(t,d){
+  if(lock||t.classList.contains('open')) return;
+  t.classList.add('open'); softTone();
+  if(!first){first=t; say(d.name); return;}
+  if(first.dataset.id===d.id){
+    first.classList.add('done'); t.classList.add('done'); first=null; matched++;
+    setMsg('matchMsg',`一样的！是${d.name}！`); say(`一样的！是${d.name}`); happyTone();
+    if(matched===pairs){
+      setTimeout(()=>{setMsg('matchMsg','全部找到啦！你真棒 🎉'); say('全部找到啦，你真棒'); document.getElementById('matchNext').classList.remove('hidden');},900);
+    }
+  }else{
+    lock=true; say(d.name); setMsg('matchMsg','不一样，没关系，再找找看');
+    const a=first; first=null;
+    setTimeout(()=>{a.classList.remove('open'); t.classList.remove('open'); lock=false;},1600);
+  }
+}
+document.getElementById('matchNext').onclick=startMatch;
+
+/* ================= 恐龙书 ================= */
+function renderBook(){
+  const g=document.getElementById('bookGrid'); g.innerHTML='';
+  document.getElementById('bookCount').textContent=`找到了 ${found.length} / ${DINOS.length} 只恐龙` + (found.length<DINOS.length?'　去“挖化石”找更多吧 ⛏️':'　全部找齐啦！🎉');
+  DINOS.forEach(d=>{
+    const has=found.includes(d.id), s=document.createElement('button');
+    s.className='sticker'+(has?'':' locked');
+    s.innerHTML=dinoSVG(d, has?'color':'locked')+`<b>${has?d.name:'？？？'}</b>`;
+    if(has) s.onclick=()=>showDetail(d);
+    g.appendChild(s);
+  });
+  resetArmed=false; document.getElementById('resetBtn').textContent='清空恐龙书（家长用）';
+}
+function showDetail(d){
+  document.getElementById('detailDino').innerHTML=dinoSVG(d,'color');
+  document.getElementById('detailName').textContent=d.name;
+  document.getElementById('detailTags').innerHTML=`<span class="tag">吃：${DIET_TXT[d.diet]}</span><span class="tag">📏 ${d.size}</span>`;
+  setMsg('detailFact',d.fact);
+  document.getElementById('detail').classList.add('show');
+  say(d.name+'。'+d.fact);
+}
+document.getElementById('detailSay').onclick=()=>{
+  const d=DINOS.find(x=>x.name===document.getElementById('detailName').textContent);
+  const was=soundOn; soundOn=true; say(d.name+'。'+d.fact); soundOn=was; // 按了就读，不受静音影响
+};
+document.getElementById('detailClose').onclick=()=>{document.getElementById('detail').classList.remove('show'); if(window.speechSynthesis) speechSynthesis.cancel();};
+let resetArmed=false;
+document.getElementById('resetBtn').onclick=e=>{
+  if(!resetArmed){resetArmed=true; e.target.textContent='再按一次就清空'; return;}
+  found=[]; localStorage.setItem('dino_found','[]'); renderBook();
+};
+</script>
+</body>
+</html>

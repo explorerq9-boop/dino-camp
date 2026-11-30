@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f4ead6">
+<title>恐龙挖化石</title>
+<style>
+:root{
+  --bg:#f4ead6; --card:#fffaf0; --ink:#4a3f33; --soft:#8a7b68; --sand:#e2c48e; --sand2:#cfa96d;
+  --green:#7fb069; --green-d:#5e9150; --gold:#f0c35a; --shadow:0 6px 0 rgba(90,65,30,.10), 0 10px 24px rgba(90,65,30,.08);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","WenQuanYi Zen Hei",sans-serif;touch-action:manipulation}
+body{background:radial-gradient(ellipse at 50% -10%,#fff8e8 0,#f4ead6 55%,#ecdcbf 100%)}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none;touch-action:manipulation;background:none;padding:0}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.screen.show{display:flex;animation:fade .45s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.bar{width:100%;max-width:1100px;display:flex;align-items:center;gap:10px;min-height:60px;flex:none}
+.bar .title{flex:1;text-align:center;font-size:clamp(20px,4.6vw,28px);font-weight:800;letter-spacing:2px}
+.round{width:56px;height:56px;border-radius:50%;background:var(--card);font-size:28px;box-shadow:var(--shadow);flex:none;display:flex;align-items:center;justify-content:center}
+.round:active,.btn:active,.site:active,.tool:active{transform:translateY(3px)}
+.btn{background:var(--green);color:#fff;font-size:clamp(19px,4.4vw,24px);font-weight:800;padding:13px 28px;border-radius:40px;box-shadow:0 6px 0 var(--green-d);letter-spacing:1px}
+.btn.alt{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.btn.gold{background:#eab04c;box-shadow:0 6px 0 #c98f2f}
+.msg{min-height:1.6em;font-size:clamp(17px,4vw,22px);text-align:center;line-height:1.45;margin:2px 8px 6px;max-width:760px;flex:none;transition:opacity .3s}
+
+/* ---------- 首页 ---------- */
+#home{overflow-y:auto}
+.hero{display:flex;flex-direction:column;align-items:center;margin-top:4px}
+.hero h1{margin:0;font-size:clamp(34px,8vw,52px);color:#8a5a2b;letter-spacing:4px;text-shadow:0 3px 0 #fff}
+.hero p{margin:4px 0 14px;font-size:clamp(16px,3.8vw,21px);color:var(--soft);text-align:center}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(42vw,190px),1fr));gap:14px;width:100%;max-width:1000px}
+.site{background:var(--card);border-radius:26px;box-shadow:var(--shadow);padding:8px 8px 10px;display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}
+.site svg{width:100%;height:auto;display:block}
+.site b{font-size:clamp(17px,4vw,21px);margin-top:2px}
+.site small{font-size:15px;color:var(--soft);margin-top:2px}
+.site.next{outline:4px solid var(--gold);animation:breathe 3.2s ease-in-out infinite}
+.site .star{position:absolute;top:8px;right:10px;font-size:15px;background:#fff3d1;border-radius:12px;padding:2px 8px;color:#a77322}
+@keyframes breathe{50%{outline-color:#f7dc9a;transform:scale(1.015)}}
+.homebtns{display:flex;gap:14px;margin:18px 0 10px;flex-wrap:wrap;justify-content:center}
+
+/* ---------- 挖掘 ---------- */
+.play{flex:1;width:100%;max-width:1200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0}
+.pitwrap{position:relative;flex:none;border-radius:30px;padding:12px;background:linear-gradient(#b98d55,#9c7240);box-shadow:var(--shadow), inset 0 2px 0 rgba(255,255,255,.25)}
+.pit{position:relative;border-radius:20px;overflow:hidden;touch-action:none;box-shadow:inset 0 4px 14px rgba(60,35,10,.35)}
+.pit canvas,.pit svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pit #fx{cursor:none}
+.brushIc{position:absolute;width:64px;height:64px;pointer-events:none;left:0;top:0;transform-origin:20% 85%;display:none;z-index:5;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.side{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
+.tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:rgba(255,250,240,.75);border-radius:22px;padding:8px 10px;box-shadow:var(--shadow)}
+.slot{width:clamp(54px,12vw,78px);height:clamp(54px,12vw,78px);border-radius:16px;background:#efe3c8;display:flex;align-items:center;justify-content:center;position:relative;transition:background .4s}
+.slot svg{width:86%;height:86%}
+.slot.got{background:#fff6dd;box-shadow:inset 0 0 0 3px #f0d48f}
+.slot.got::after{content:"✓";position:absolute;right:3px;bottom:0;font-size:15px;color:var(--green-d);font-weight:800}
+.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tool{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:8px 14px;font-size:18px;font-weight:700;display:flex;align-items:center;gap:6px;min-height:52px}
+.tool.on{background:#fff0c9;box-shadow:inset 0 0 0 3px var(--gold), var(--shadow)}
+.tool .e{font-size:24px}
+.count{font-size:20px;font-weight:800;color:#8a5a2b}
+
+/* ---------- 拼骨架 ---------- */
+.boardwrap{position:relative;flex:none;border-radius:30px;background:linear-gradient(#fdf7ea,#f3e6cb);box-shadow:var(--shadow);padding:8px}
+#board{display:block;touch-action:none}
+.btray{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-content:center;background:rgba(255,250,240,.8);border-radius:24px;padding:10px;box-shadow:var(--shadow);min-height:100px;max-width:100%}
+.piece{width:clamp(78px,17vw,112px);height:clamp(78px,17vw,112px);border-radius:20px;background:#fff;box-shadow:0 4px 0 rgba(90,65,30,.12);display:flex;align-items:center;justify-content:center;touch-action:none;transition:transform .25s, box-shadow .25s, opacity .3s;position:relative}
+.piece svg{width:88%;height:88%;pointer-events:none}
+.piece.sel{transform:translateY(-6px);box-shadow:0 0 0 4px var(--gold),0 8px 0 rgba(90,65,30,.12)}
+.piece.used{opacity:0;pointer-events:none;width:0;margin:0 -5px;transition:opacity .3s, width .4s .2s, margin .4s .2s}
+.drag{position:fixed;left:0;top:0;pointer-events:none;z-index:50;filter:drop-shadow(0 10px 8px rgba(60,40,10,.3))}
+.fly{position:fixed;left:0;top:0;pointer-events:none;z-index:60}
+.ghost{transition:opacity .4s}
+.glow{animation:glow 1.8s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:.55}50%{opacity:1}}
+.info{display:none;flex-direction:column;align-items:center;gap:8px;text-align:center;background:rgba(255,250,240,.9);border-radius:24px;padding:12px 18px;box-shadow:var(--shadow);max-width:640px}
+.info.show{display:flex;animation:fade .8s ease}
+.info h2{margin:0;font-size:clamp(28px,6.5vw,40px);color:#8a5a2b;letter-spacing:3px}
+.info p{margin:0;font-size:clamp(17px,4vw,21px);line-height:1.55}
+.info .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.breath{animation:breath 4.5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes breath{50%{transform:scaleY(1.018)}}
+.blink{animation:blink 6s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+
+/* ---------- 博物馆 ---------- */
+#museum .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(44vw,220px),1fr));gap:14px;width:100%;max-width:1000px;overflow-y:auto;padding:4px 4px 20px}
+.ex{background:linear-gradient(#fffdf6,#f5ead2);border-radius:24px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column;align-items:center}
+.ex svg{width:100%;height:auto}
+.ex b{font-size:20px}
+.ex small{color:var(--soft);font-size:15px}
+.ex.lock b{color:#b2a690}
+.modal{position:fixed;inset:0;background:rgba(70,50,25,.35);display:none;align-items:center;justify-content:center;z-index:80;padding:14px}
+.modal.show{display:flex;animation:fade .3s}
+.mcard{background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:14px 16px;max-width:720px;width:100%;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
+.mcard svg{width:100%;max-width:560px;height:auto}
+.mcard h2{margin:0;font-size:32px;color:#8a5a2b}
+.facts{display:flex;flex-direction:column;gap:8px;width:100%}
+.fact{display:flex;gap:10px;align-items:center;background:#fff5df;border-radius:16px;padding:10px 12px;font-size:19px;line-height:1.5;text-align:left}
+.fact button{font-size:24px;flex:none}
+
+@media (min-aspect-ratio:5/4){
+  .play{flex-direction:row;gap:18px}
+  .side{max-width:min(38vw,380px)}
+  .info{max-width:min(38vw,380px)}
+}
+@media (orientation:landscape) and (max-height:620px){
+  .side{max-height:100%;overflow-y:auto;padding:4px;max-width:32vw}
+  .info{padding:8px 12px;gap:4px}.info h2{font-size:24px}.info p{font-size:15px;line-height:1.4}
+  .info .btn{font-size:15px;padding:8px 14px}
+  .hero p{margin-bottom:8px}
+  .bar{min-height:50px}.round{width:48px;height:48px;font-size:24px}
+  .msg{font-size:17px;margin:0 6px 2px}
+  .slot{width:52px;height:52px}
+  .piece{width:74px;height:74px}
+  .tool{min-height:44px;padding:6px 10px;font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <radialGradient id="flagG"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f0c35a"/></radialGradient>
+  </defs>
+</svg>
+
+<!-- 首页 -->
+<section class="screen show" id="home">
+  <div class="bar"><span style="width:56px"></span><span class="title"></span><button class="round snd" aria-label="声音">🔊</button></div>
+  <div class="hero">
+    <h1>恐龙挖化石</h1>
+    <p>拿起小刷子，轻轻刷开沙子，<br>找到骨头，再把恐龙拼起来吧！</p>
+  </div>
+  <div class="sites" id="sites"></div>
+  <div class="homebtns"><button class="btn gold" id="toMuseum">🏛️ 化石博物馆</button></div>
+</section>
+
+<!-- 挖掘 -->
+<section class="screen" id="dig">
+  <div class="bar"><button class="round" data-home aria-label="回家">🏠</button><span class="title" id="digTitle">挖化石</span><button class="round snd" aria-label="声音">🔊</button></div>
+  <div class="msg" id="digMsg"></div>
+  <div class="play" id="digPlay">
+    <div class="pitwrap" id="pitwrap"><div class="pit" id="pit">
+      <canvas id="bed"></canvas>
+      <svg id="bones" viewBox="0 0 400 300"></svg>
+      <canvas id="sand"></canvas>
+      <canvas id="fx"></canvas>
+      <svg class="brushIc" id="brushIc" viewBox="0 0 64 64"><g transform="rotate(-35 32 32)"><rect x="27" y="2" width="10" height="34" rx="5" fill="#c8874b" stroke="#8d5a2b" stroke-width="2"/><rect x="24" y="33" width="16" height="8" rx="2" fill="#b9bcc2" stroke="#7d8189" stroke-width="2"/><path d="M22 41 h20 l3 18 q-13 5 -26 0z" fill="#f2d48d" stroke="#b58b3c" stroke-width="2"/><path d="M27 44 v13 M32 44 v14 M37 44 v13" stroke="#c9a24f" stroke-width="1.6"/></g></svg>
+    </div></div>
+    <div class="side">
+      <div class="count" id="digCount"></div>
+      <div class="tray" id="tray"></div>
+      <div class="tools">
+        <button class="tool on" id="bSmall"><span class="e">🖌️</span>小刷子</button>
+        <button class="tool" id="bBig"><span class="e">🧹</span>大刷子</button>
+        <button class="tool" id="bHint"><span class="e">💡</span>在哪里？</button>
+      </div>
+      <button class="btn" id="toBuild" style="display:none">🦴 去拼骨架</button>
+    </div>
+  </div>
+</section>
+
+<!-- 拼骨架 -->
+<section class="screen" id="build">
+  <div class="bar"><button class="round" data-home aria-label="回家">🏠</button><span class="title" id="buildTitle">拼骨架</span><button class="round snd" aria-label="声音">🔊</button></div>
+  <div class="msg" id="buildMsg"></div>
+  <div class="play" id="buildPlay">
+    <div class="boardwrap" id="boardwrap"><svg id="board" viewBox="0 0 400 262"></svg></div>
+    <div class="side" id="bside">
+      <div class="btray" id="btray"></div>
+      <div class="info" id="info">
+        <h2 id="infoName"></h2>
+        <p id="infoFact"></p>
+        <div class="row">
+          <button class="btn alt" id="infoSay">🔊 再听一遍</button>
+          <button class="btn gold" id="infoMuseum">🏛️ 放进博物馆</button>
+          <button class="btn" id="infoAgain">⛏️ 再挖一个</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 博物馆 -->
+<section class="screen" id="museum">
+  <div class="bar"><button class="round" data-home aria-label="回家">🏠</button><span class="title">🏛️ 化石博物馆</span><button class="round snd" aria-label="声音">🔊</button></div>
+  <div class="msg" id="musMsg"></div>
+  <div class="grid" id="musGrid"></div>
+</section>
+
+<div class="modal" id="modal"><div class="mcard">
+  <h2 id="mName"></h2>
+  <div id="mArt" style="width:100%;display:flex;justify-content:center"></div>
+  <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="btn alt" id="mToggle">🦴 看骨架</button>
+    <button class="btn" id="mClose">好的 👍</button>
+  </div>
+  <div class="facts" id="mFacts"></div>
+</div></div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ================= 存档 ================= */
+let SAVE={done:{},snd:true,big:false};
+try{Object.assign(SAVE,JSON.parse(localStorage.getItem('fossil_v1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('fossil_v1',JSON.stringify(SAVE))}catch(e){}};
+
+/* ================= 几何小工具 ================= */
+function P(s){return s.trim().split(/\s+/).map(q=>q.split(',').map(Number));}
+function cr(pts,closed,seg){const n=pts.length,out=[];const g=i=>closed?pts[(i+n)%n]:pts[Math.max(0,Math.min(n-1,i))];
+  const m=closed?n:n-1;
+  for(let i=0;i<m;i++){const p0=g(i-1),p1=g(i),p2=g(i+1),p3=g(i+2);
+    for(let k=0;k<seg;k++){const t=k/seg,t2=t*t,t3=t2*t;
+      out.push([0,1].map(j=>0.5*(2*p1[j]+(-p0[j]+p2[j])*t+(2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+(-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3)));}}
+  if(!closed)out.push(pts[n-1]);return out;}
+function dPath(pts,closed,smooth){const q=smooth&&pts.length>2?cr(pts,closed,6):pts;
+  return 'M'+q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')+(closed?'Z':'');}
+function sampler(pts){const q=pts.length>2?cr(pts,false,10):pts;const L=[0];
+  for(let i=1;i<q.length;i++)L.push(L[i-1]+Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));
+  const tot=L[L.length-1];
+  return {len:tot,at(t){const d=Math.max(0,Math.min(1,t))*tot;let i=1;while(i<q.length-1&&L[i]<d)i++;
+    const a=q[i-1],b=q[i],f=Math.min(1,(d-L[i-1])/((L[i]-L[i-1])||1));
+    return {x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f,ang:Math.atan2(b[1]-a[1],b[0]-a[0])};}};}
+
+/* 图元：s 粗线  c 圆  e 椭圆  p 多边形  h 孔洞  d 细纹  eye 眼睛 */
+const S=(pts,w,o={})=>({t:'s',pts,w,...o});
+const C=(x,y,r,o={})=>({t:'c',x,y,r,...o});
+const E=(x,y,rx,ry,rot=0,o={})=>({t:'e',x,y,rx,ry,rot,...o});
+const Poly=(pts,o={})=>({t:'p',pts,...o});
+const Hole=(x,y,rx,ry=rx,rot=0)=>({t:'h',x,y,rx,ry,rot});
+const Det=(pts,w=1.6)=>({t:'d',pts,w});
+const Eye=(x,y,r=5)=>({t:'eye',x,y,r});
+
+function chain(pts,n,r0,r1,o={}){const s=sampler(pts),out=[],seg=s.len/n,cs=[];
+  for(let i=0;i<n;i++){const t=(i+.5)/n,p=s.at(t),r=lerp(r0,r1,t);cs.push([p.x,p.y,r]);
+    out.push(E(p.x,p.y,seg*.42+r*.15,r,p.ang*180/Math.PI,{bo:1}));
+    if(o.sp){let nx=Math.sin(p.ang),ny=-Math.cos(p.ang);if(ny>0){nx=-nx;ny=-ny}
+      const L=r*o.sp*(o.spTaper?lerp(1,.4,t):1);
+      out.push(S([[p.x,p.y],[p.x+nx*L-Math.cos(p.ang)*L*.25,p.y+ny*L-Math.sin(p.ang)*L*.25]],Math.max(2,r*.55),{bo:1}));}}
+  for(let i=0;i<cs.length-1;i++)out.push(S([[cs[i][0],cs[i][1]],[cs[i+1][0],cs[i+1][1]]],Math.min(cs[i][2],cs[i+1][2])*.9,{bo:1}));
+  if(o.fw){const m=14;for(let k=0;k<m;k++){const a=s.at(k/m),b=s.at((k+1)/m);
+    out.push(S([[a.x,a.y],[b.x,b.y]],lerp(o.fw[0],o.fw[1],(k+.5)/m),{fo:1,F:0}));}}
+  return out;}
+function ribs(pts,t0,t1,n,len,o={}){const s=sampler(pts),out=[];
+  for(let i=0;i<n;i++){const f=n>1?i/(n-1):0,p=s.at(lerp(t0,t1,f));
+    const L=len*(.55+.45*Math.sin(Math.PI*(.12+.76*f)));const lean=o.lean??1;
+    out.push(S([[p.x,p.y+2],[p.x+L*.2*lean,p.y+L*.45],[p.x-L*.04*lean,p.y+L]],o.w||3.4,{bo:1}));}
+  return out;}
+function teeth(a,b,n,h,dir=1){const out=[],L=t=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
+  for(let i=0;i<n;i++){const t0=(i+.12)/n,t1=(i+.88)/n,m=L((t0+t1)/2),p0=L(t0),p1=L(t1);
+    out.push(Poly([p0,p1,[m[0]-1,m[1]+h*dir]],{sharp:1,bo:1}));}
+  return out;}
+function limb(pts,ws,Fs,o={}){const out=[];
+  for(let i=0;i<pts.length-1;i++)out.push(S([pts[i],pts[i+1]],ws[i],{F:Fs?Fs[i]:6,...o}));
+  for(let i=1;i<pts.length-1;i++)out.push(C(pts[i][0],pts[i][1],ws[i-1]*.62,{F:Fs?Fs[i-1]:6,...o}));
+  return out;}
+function claws(base,dirs,len,w,o={}){return dirs.map(a=>{const r=a*Math.PI/180;
+  return S([base,[base[0]+Math.cos(r)*len,base[1]+Math.sin(r)*len]],w,{F:2,...o});});}
+function moved(prims,dx,dy,o={}){return prims.map(p=>{const q=JSON.parse(JSON.stringify(p));
+  if(q.pts)q.pts=q.pts.map(([x,y])=>[x+dx,y+dy]);if('x' in q){q.x+=dx;q.y+=dy}return Object.assign(q,o);});}
+function plate(x,y,h,w,ang=0){const r=ang*Math.PI/180,ux=Math.sin(r),uy=-Math.cos(r),vx=Math.cos(r),vy=Math.sin(r);
+  return Poly([[x-vx*w*.5,y-vy*w*.5],[x+ux*h*.55-vx*w*.55,y+uy*h*.55-vy*w*.55],[x+ux*h,y+uy*h],[x+ux*h*.55+vx*w*.5,y+uy*h*.55+vy*w*.5],[x+vx*w*.5,y+vy*w*.5]],{F:1});}
+
+/* ================= 恐龙资料（原创骨架，侧面朝右） ================= */
+const DINOS=[];
+(function(){
+/* ---- 霸王龙 ---- */
+{const back=P('198,112 230,113 258,121');
+DINOS.push({id:'trex',name:'霸王龙',color:'#cf8460',belly:'#f4d6b4',acc:'#fbf1dc',
+ facts:['霸王龙是最有名的吃肉恐龙，它的牙齿有香蕉那么大！','霸王龙的小手只有两根手指，可是它的腿特别有力气。','霸王龙从头到尾巴，差不多有一辆公交车那么长。'],
+ pieces:[
+  {id:'tail',name:'尾巴骨',prims:chain(P('198,112 150,110 100,118 55,130 14,142'),13,7.5,2.4,{sp:1.6,spTaper:1,fw:[46,7]})},
+  {id:'back',name:'背骨和肋骨',prims:[...chain(back,5,8,7.6,{sp:1.7,fw:[50,42]}),...ribs(back,.12,.96,6,50),
+    E(226,140,42,30,0,{fo:1}),E(230,150,30,16,0,{fo:1,col:'belly'}),
+    ...limb(P('256,140 266,155 279,151'),[5.5,4.5],[3,3],{L:'near'}),...claws([279,151],[35,70],7,2.6,{L:'near'})]},
+  {id:'neck',name:'脖子骨',prims:chain(P('258,121 273,106 287,92'),3,7.6,7,{sp:1.3,fw:[42,36]})},
+  {id:'skull',name:'头骨',prims:[
+    Poly(P('280,82 297,65 326,58 356,63 373,77 371,92 347,99 318,104 294,104 281,96'),{F:3}),
+    Poly(P('291,105 318,107 348,101 367,96 363,107 334,117 300,115'),{F:3}),
+    ...teeth([300,104],[362,96],7,6,1),
+    Hole(309,77,7.5,6.5),Hole(336,83,11,6,-8),Hole(362,75,3.5,2.6),
+    Det(P('296,109 330,111 360,103')),Eye(310,76,5.6),{t:'m',pts:P('300,100 330,104 362,96')}]},
+  {id:'legs',name:'腿骨',F:8,prims:[
+    ...moved([...limb(P('192,124 206,172 190,218 198,238'),[14,10,8],[10,7,4]),S(P('198,238 222,243'),5,{F:3}),S(P('197,238 180,243'),4,{F:3})],-16,-4,{L:'far'}),
+    E(196,118,28,12,-8,{F:7,L:'body'}),
+    ...limb(P('192,124 206,172 190,218 198,238'),[14,10,8],[10,7,4],{L:'near'}),S(P('198,238 224,243'),5,{F:3,L:'near'}),S(P('197,238 178,243'),4,{F:3,L:'near'})]},
+ ]});}
+
+/* ---- 三角龙 ---- */
+{const back=P('140,128 180,114 228,114 262,128');
+DINOS.push({id:'tri',name:'三角龙',color:'#86ab7c',belly:'#e3ecca',acc:'#f6efdb',acc2:'#e9ad72',
+ facts:['三角龙头上有三只角，脖子后面还有一个大大的“头盾”。','三角龙是吃植物的恐龙，它的嘴巴像鹦鹉一样尖尖的。','三角龙的头骨特别大，比一个大人躺下来还要长。'],
+ pieces:[
+  {id:'tail',name:'尾巴骨',prims:chain(P('142,128 104,134 64,148 28,162'),10,6.8,2.4,{sp:1.4,spTaper:1,fw:[44,8]})},
+  {id:'back',name:'背骨和肋骨',prims:[...chain(back,8,7.4,7,{sp:1.6,fw:[54,46]}),...ribs(back,.12,.92,8,58),
+    E(203,148,66,38,0,{fo:1}),E(206,164,48,16,0,{fo:1,col:'belly'})]},
+  {id:'skull',name:'头骨和头盾',prims:[
+    Poly(P('263,116 268,86 282,62 300,52 314,66 314,92 304,120 286,138'),{F:3,col:'acc2',L:'back'}),
+    ...[[268,86],[282,62],[300,52],[314,66],[316,92]].map(([x,y])=>C(x,y,4.5,{F:2,col:'acc2',L:'back'})),
+    Poly(P('288,120 306,108 334,110 358,124 374,142 364,152 336,150 304,148'),{F:3}),
+    Poly(P('306,148 340,152 368,150 352,162 318,161'),{F:3}),
+    Poly(P('313,113 321,108 340,72 334,72'),{sharp:1,F:2,col:'acc',L:'far'}),
+    Poly(P('322,112 332,109 352,70 345,69'),{sharp:1,F:2,col:'acc'}),
+    Poly(P('349,128 357,124 362,110'),{sharp:1,F:2,col:'acc'}),
+    Hole(326,124,6,5),Hole(355,134,3.5,2.6),Det(P('296,96 304,72')),Det(P('300,104 312,84')),Eye(326,124,5.4),{t:'m',pts:P('332,147 352,146 365,141')}]},
+  {id:'front',name:'前腿骨',prims:[
+    ...moved(limb(P('251,140 244,182 252,222 256,240'),[11,9,7],[8,6,4]),-14,-3,{L:'far'}),S(P('242,237 256,241'),5,{F:3,L:'far'}),
+    E(250,126,10,22,20,{F:5,L:'body'}),...limb(P('252,140 245,182 253,222 257,240'),[11,9,7],[8,6,4],{L:'near'}),S(P('257,240 272,243'),6,{F:3,L:'near'})]},
+  {id:'hind',name:'后腿骨',prims:[
+    ...moved(limb(P('150,134 158,186 148,226 152,241'),[13,10,7],[9,7,4]),-14,-3,{L:'far'}),S(P('138,238 156,241'),6,{F:3,L:'far'}),
+    E(152,127,30,12,-6,{F:7,L:'body'}),...limb(P('150,134 158,186 148,226 152,241'),[13,10,7],[9,7,4],{L:'near'}),S(P('152,241 170,244'),6,{F:3,L:'near'})]},
+ ]});}
+
+/* ---- 剑龙 ---- */
+{const back=P('140,106 180,90 222,93 256,112 276,132');
+DINOS.push({id:'steg',name:'剑龙',color:'#9db46c',belly:'#e8efcf',acc:'#f6efdb',acc2:'#e58d62',
+ facts:['剑龙背上有两排大大的骨板，像一片片树叶立着。','剑龙尾巴尖上有四根长长的尖刺，可以保护自己。','剑龙的身体有大象那么大，可是脑袋却很小很小。'],
+ pieces:[
+  {id:'tail',name:'尾巴和尖刺',prims:[...chain(P('142,106 104,122 64,138 28,148'),11,6.8,2.6,{sp:1.2,spTaper:1,fw:[42,9]}),
+    Poly(P('40,142 46,142 26,116'),{sharp:1,F:2,col:'acc'}),Poly(P('50,139 57,139 44,112'),{sharp:1,F:2,col:'acc'}),
+    Poly(P('34,146 40,146 14,128'),{sharp:1,F:2,col:'acc',L:'back'}),Poly(P('46,143 52,143 32,124'),{sharp:1,F:2,col:'acc',L:'back'})]},
+  {id:'back',name:'背骨和肋骨',prims:[...chain(back,9,7.2,6.5,{sp:1.3,fw:[52,34]}),...ribs(back,.08,.82,8,58),
+    E(196,128,62,36,-4,{fo:1}),E(198,148,46,15,-4,{fo:1,col:'belly'})]},
+  {id:'plates',name:'骨板',prims:[[100,124,16,14,-30],[124,110,24,20,-22],[150,96,34,26,-14],[178,86,42,30,-4],[208,86,40,30,8],[236,96,32,26,22],[258,112,22,18,34]]
+    .map(([x,y,h,w,a])=>Object.assign(plate(x,y,h,w,a),{col:'acc2',L:'back'})).concat(
+    [[112,118,12,11,-28],[164,90,26,20,-10],[194,84,30,22,2],[222,90,26,20,14]].map(([x,y,h,w,a])=>Object.assign(plate(x,y,h,w,a),{col:'acc2',L:'back'})))},
+  {id:'head',name:'头和脖子',prims:[...chain(P('276,132 292,142 306,150'),3,6.2,5.4,{sp:.9,fw:[32,26]}),
+    Poly(P('300,142 316,138 334,146 344,158 336,164 312,164 300,156'),{F:3}),
+    Hole(318,148,4.6,4),Det(P('312,160 338,159')),Eye(318,148,4.4),{t:'m',pts:P('318,159 340,158')}]},
+  {id:'front',name:'前腿骨',prims:[
+    ...moved(limb(P('258,128 250,175 256,222 260,240'),[10,8,7],[8,6,4]),-13,-3,{L:'far'}),S(P('247,237 260,240'),5,{F:3,L:'far'}),
+    E(254,118,9,19,24,{F:5,L:'body'}),...limb(P('258,128 250,175 256,222 260,240'),[10,8,7],[8,6,4],{L:'near'}),S(P('260,240 274,243'),5,{F:3,L:'near'})]},
+  {id:'hind',name:'后腿骨',prims:[
+    ...moved(limb(P('150,110 160,170 152,220 156,240'),[13,10,8],[10,7,4]),-14,-3,{L:'far'}),S(P('142,237 158,240'),6,{F:3,L:'far'}),
+    E(150,104,28,12,-10,{F:7,L:'body'}),...limb(P('150,110 160,170 152,220 156,240'),[13,10,8],[10,7,4],{L:'near'}),S(P('156,240 175,243'),6,{F:3,L:'near'})]},
+ ]});}
+
+/* ---- 马门溪龙 ---- */
+{const back=P('150,122 190,113 230,117');
+DINOS.push({id:'mamen',name:'马门溪龙',color:'#8ea6c8',belly:'#e2e9f3',acc:'#f6efdb',
+ facts:['马门溪龙是在中国四川发现的恐龙！','马门溪龙的脖子特别特别长，差不多有一辆公交车那么长。','马门溪龙吃植物，长脖子可以帮它吃到高高的树叶。'],
+ pieces:[
+  {id:'tail',name:'尾巴骨',prims:chain(P('152,122 104,128 58,138 10,152'),15,6.5,2,{sp:1.3,spTaper:1,fw:[46,6]})},
+  {id:'back',name:'背骨和肋骨',prims:[...chain(back,6,7.4,7,{sp:1.6,fw:[52,44]}),...ribs(back,.1,.95,6,48),
+    E(190,140,50,32,0,{fo:1}),E(192,156,36,13,0,{fo:1,col:'belly'})]},
+  {id:'neck',name:'长脖子骨',prims:chain(P('230,117 266,96 302,68 340,42'),10,6.6,4.2,{sp:1.2,fw:[40,20]})},
+  {id:'skull',name:'头骨',prims:[Poly(P('336,40 348,30 366,29 382,36 384,44 366,48 344,48'),{F:3}),
+    ...teeth([364,46],[383,43],3,3,1),Hole(356,36,4,3.4),Hole(373,37,2.6,2),Det(P('346,45 382,42'),1.3),Eye(356,36,3.8),{t:'m',pts:P('364,45 382,42')}]},
+  {id:'front',name:'前腿骨',prims:[
+    ...moved(limb(P('228,132 232,182 230,226 232,241'),[12,10,8],[10,8,5]),-14,-3,{L:'far'}),S(P('218,238 232,241'),6,{F:3,L:'far'}),
+    E(225,122,10,20,22,{F:6,L:'body'}),...limb(P('228,132 232,182 230,226 232,241'),[12,10,8],[10,8,5],{L:'near'}),S(P('232,241 246,244'),6,{F:3,L:'near'})]},
+  {id:'hind',name:'后腿骨',prims:[
+    ...moved(limb(P('152,124 156,182 152,226 154,241'),[14,11,8],[11,8,5]),-14,-3,{L:'far'}),S(P('140,238 156,241'),6,{F:3,L:'far'}),
+    E(154,117,28,12,-6,{F:8,L:'body'}),...limb(P('152,124 156,182 152,226 154,241'),[14,11,8],[11,8,5],{L:'near'}),S(P('154,241 170,244'),6,{F:3,L:'near'})]},
+ ]});}
+
+/* ---- 甲龙 ---- */
+{const back=P('120,142 160,126 220,124 262,136');
+DINOS.push({id:'anky',name:'甲龙',color:'#b8a173',belly:'#ece0c2',acc:'#8f7a4f',acc2:'#a68d5d',
+ facts:['甲龙的背上长满了骨头做的“盔甲”，像一辆小坦克。','甲龙的尾巴尖有一个大大的“骨锤”。','甲龙走路慢慢的，最喜欢吃矮矮的植物。'],
+ pieces:[
+  {id:'tail',name:'尾巴和骨锤',prims:[...chain(P('122,142 84,148 48,154'),8,6.4,3.4,{sp:.8,fw:[38,14]}),
+    E(32,154,17,12,0,{F:3,col:'acc2'}),C(22,148,6,{F:2,col:'acc2'}),C(42,147,6,{F:2,col:'acc2'}),C(24,161,5,{F:2,col:'acc2'})]},
+  {id:'back',name:'背骨和盔甲',prims:[...chain(back,9,6.8,6.4,{sp:.6,fw:[50,44]}),...ribs(back,.08,.92,8,38,{w:3}),
+    ...[[134,128],[156,116],[180,110],[204,109],[228,112],[250,120],[146,134],[170,124],[194,120],[218,121],[240,126]].map(([x,y],i)=>E(x,y,i<6?9:7,i<6?6:5,0,{F:2,col:'acc2'})),
+    E(192,146,74,30,0,{fo:1}),E(194,166,50,10,0,{fo:1,col:'belly'})]},
+  {id:'skull',name:'头骨',prims:[Poly(P('258,128 282,120 304,125 317,140 309,155 280,157 262,148'),{F:3}),
+    Poly(P('280,121 287,121 274,107'),{sharp:1,F:2,col:'acc2'}),Poly(P('262,132 266,140 252,138'),{sharp:1,F:2,col:'acc2'}),
+    Hole(292,134,4.6,4),Hole(312,142,2.6,2),Det(P('266,140 280,132 300,130')),Eye(292,134,4.4),{t:'m',pts:P('288,150 312,146')}]},
+  {id:'front',name:'前腿骨',prims:[
+    ...moved(limb(P('246,148 240,192 246,228 248,241'),[11,9,8],[9,7,5]),-14,-3,{L:'far'}),S(P('234,238 248,241'),6,{F:3,L:'far'}),
+    E(244,140,9,16,20,{F:5,L:'body'}),...limb(P('246,148 240,192 246,228 248,241'),[11,9,8],[9,7,5],{L:'near'}),S(P('248,241 262,244'),6,{F:3,L:'near'})]},
+  {id:'hind',name:'后腿骨',prims:[
+    ...moved(limb(P('132,146 138,190 134,226 136,241'),[13,11,8],[10,8,5]),-14,-3,{L:'far'}),S(P('122,238 138,241'),6,{F:3,L:'far'}),
+    E(134,140,30,12,-4,{F:7,L:'body'}),...limb(P('132,146 138,190 134,226 136,241'),[13,11,8],[10,8,5],{L:'near'}),S(P('136,241 153,244'),6,{F:3,L:'near'})]},
+ ]});}
+
+/* ---- 迅猛龙 ---- */
+{const back=P('170,122 208,120 240,126');
+DINOS.push({id:'raptor',name:'迅猛龙',color:'#cfa45c',belly:'#f5e5c2',acc:'#fbf1dc',acc2:'#a9763c',
+ facts:['迅猛龙个子小小的，只有一只大火鸡那么大。','迅猛龙身上有羽毛，跑得非常快。','迅猛龙的脚上有一个弯弯的大爪子。'],
+ pieces:[
+  {id:'tail',name:'尾巴骨',prims:[...chain(P('172,122 124,116 74,111 22,106'),14,5.6,2,{sp:1.1,spTaper:1,fw:[34,8]}),
+    ...[[60,108],[90,111],[120,114]].map(([x,y])=>E(x,y-10,12,4,-6,{fo:1,col:'acc2',L:'back'}))]},
+  {id:'back',name:'背骨和肋骨',prims:[...chain(back,5,6.6,6.2,{sp:1.5,fw:[40,34]}),...ribs(back,.12,.95,5,38,{w:3}),
+    E(206,138,36,24,0,{fo:1}),E(208,148,26,11,0,{fo:1,col:'belly'})]},
+  {id:'neck',name:'脖子骨',prims:chain(P('240,126 258,107 267,88'),4,6,5.6,{sp:1.1,fw:[30,26]})},
+  {id:'skull',name:'头骨',prims:[Poly(P('260,84 276,71 310,70 344,77 353,86 330,92 300,95 272,95'),{F:3}),
+    Poly(P('274,96 330,95 348,90 341,101 302,104 280,102'),{F:3}),...teeth([292,95],[346,88],7,4.5,1),
+    Hole(287,80,7,6),Hole(316,83,9,4.6,-4),Hole(343,80,2.6,2),Eye(288,80,5.2),{t:'m',pts:P('282,96 316,96 346,88')}]},
+  {id:'arm',name:'小手骨',prims:[...limb(P('238,134 250,155 270,160'),[6,5],[4,3],{L:'near'}),...claws([270,160],[40,75,105],8,2.4,{L:'near'}),
+    E(256,150,15,7,30,{fo:1,col:'acc2',L:'near'})]},
+  {id:'legs',name:'腿骨和大爪子',prims:[
+    ...moved([...limb(P('174,128 186,168 172,206 182,232'),[10,8,6],[8,6,3]),S(P('182,232 204,239'),4,{F:2})],-13,-3,{L:'far'}),
+    E(176,124,22,9,-8,{F:6,L:'body'}),...limb(P('174,128 186,168 172,206 182,232'),[10,8,6],[8,6,3],{L:'near'}),
+    S(P('182,232 206,239'),4,{F:2,L:'near'}),S(P('183,230 190,220 198,224'),4,{F:1,col:'acc',L:'near'})]},
+ ]});}
+
+/* ---- 副栉龙 ---- */
+{const back=P('150,118 190,108 230,112 256,122');
+DINOS.push({id:'para',name:'副栉龙',color:'#dc98ab',belly:'#f7e1e6',acc:'#f6efdb',acc2:'#b9678a',
+ facts:['副栉龙头上有一根长长的“管子”，是空心的。','副栉龙用头上的管子发出“嘟——”的声音，像吹喇叭一样。','副栉龙的嘴巴扁扁的，像鸭子的嘴，最爱吃植物。'],
+ pieces:[
+  {id:'tail',name:'尾巴骨',prims:chain(P('152,118 106,124 62,136 20,150'),12,6.8,2.4,{sp:1.8,spTaper:1,fw:[44,7]})},
+  {id:'back',name:'背骨和肋骨',prims:[...chain(back,7,7.2,6.8,{sp:1.7,fw:[52,40]}),...ribs(back,.1,.92,7,54),
+    E(202,140,56,34,0,{fo:1}),E(206,156,40,14,0,{fo:1,col:'belly'})]},
+  {id:'neck',name:'脖子骨',prims:chain(P('256,122 272,104 283,86'),4,6.6,6,{sp:1.2,fw:[36,30]})},
+  {id:'skull',name:'头骨和长冠',prims:[S(P('292,76 266,58 236,44'),9,{F:3,col:'acc2'}),C(236,44,5,{F:3,col:'acc2'}),
+    Poly(P('278,86 292,74 312,76 330,88 342,100 333,107 310,103 290,101'),{F:3}),
+    Poly(P('300,103 330,108 338,112 312,112'),{F:2}),
+    Hole(300,86,5.6,5),Hole(330,94,3,2.2),Det(P('292,96 318,98')),Eye(300,86,5),{t:'m',pts:P('306,103 334,106')}]},
+  {id:'front',name:'前腿骨',prims:[
+    ...moved(limb(P('250,134 256,176 252,218 256,240'),[8,7,5],[6,5,3]),-12,-3,{L:'far'}),S(P('244,237 256,240'),4,{F:2,L:'far'}),
+    E(248,124,8,17,20,{F:4,L:'body'}),...limb(P('250,134 256,176 252,218 256,240'),[8,7,5],[6,5,3],{L:'near'}),S(P('256,240 268,242'),5,{F:2,L:'near'})]},
+  {id:'hind',name:'后腿骨',prims:[
+    ...moved([...limb(P('152,124 166,178 154,222 160,240'),[13,10,8],[10,7,4]),S(P('160,240 180,243'),6,{F:3})],-14,-3,{L:'far'}),
+    E(156,118,28,11,-6,{F:7,L:'body'}),...limb(P('152,124 166,178 154,222 160,240'),[13,10,8],[10,7,4],{L:'near'}),S(P('160,240 182,243'),6,{F:3,L:'near'})]},
+ ]});}
+})();
+
+/* ================= 计算包围盒 & 采样点 ================= */
+function primBox(p,pad=0){
+  if(p.t==='s'||p.t==='p'||p.t==='d'){const w=(p.w||0)/2+pad;let a=[1e9,1e9,-1e9,-1e9];
+    p.pts.forEach(([x,y])=>{a=[Math.min(a[0],x-w),Math.min(a[1],y-w),Math.max(a[2],x+w),Math.max(a[3],y+w)]});return a;}
+  if(p.t==='c'||p.t==='eye')return [p.x-p.r-pad,p.y-p.r-pad,p.x+p.r+pad,p.y+p.r+pad];
+  const r=(p.rot||0)*Math.PI/180,hx=Math.hypot(p.rx*Math.cos(r),p.ry*Math.sin(r))+pad,hy=Math.hypot(p.rx*Math.sin(r),p.ry*Math.cos(r))+pad;
+  return [p.x-hx,p.y-hy,p.x+hx,p.y+hy];}
+DINOS.forEach(d=>d.pieces.forEach((pc,i)=>{
+  pc.i=i;let a=[1e9,1e9,-1e9,-1e9];
+  pc.prims.filter(p=>!p.fo&&p.t!=='eye'&&p.t!=='m').forEach(p=>{const b=primBox(p,3);a=[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]});
+  pc.box={x:a[0],y:a[1],w:a[2]-a[0],h:a[3]-a[1],cx:(a[0]+a[2])/2,cy:(a[1]+a[3])/2};
+  const sp=[];
+  pc.prims.filter(p=>!p.fo).forEach(p=>{
+    if(p.t==='s'){for(let k=0;k<p.pts.length-1;k++){const [x1,y1]=p.pts[k],[x2,y2]=p.pts[k+1],n=Math.max(1,Math.round(Math.hypot(x2-x1,y2-y1)/7));for(let j=0;j<=n;j++)sp.push([lerp(x1,x2,j/n),lerp(y1,y2,j/n)]);}}
+    else if(p.t==='c'||(p.t==='e'&&p.rx>6))sp.push([p.x,p.y]);
+    else if(p.t==='p'&&!p.sharp){const cx=p.pts.reduce((s,q)=>s+q[0],0)/p.pts.length,cy=p.pts.reduce((s,q)=>s+q[1],0)/p.pts.length;sp.push([cx,cy]);p.pts.forEach(([x,y])=>sp.push([lerp(cx,x,.6),lerp(cy,y,.6)]));}
+  });
+  pc.samples=sp.filter((_,k)=>sp.length<60||k%Math.ceil(sp.length/60)===0);
+}));
+
+/* ================= 画骨头 / 画恐龙 ================= */
+const BONE={line:'#9a7b4f',fill:'#efe1c0',hi:'#fbf4e1',far:'#dcc79c',hole:'#6e5433'};
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let c=[n>>16,(n>>8)&255,n&255];
+  c=c.map(v=>Math.round(Math.max(0,Math.min(255,f<1?v*f:v+(255-v)*(f-1)))));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');}
+function el(p,col,grow,strokeW){ // grow: 外扩量
+  const r1=v=>v.toFixed(1);
+  if(p.t==='s'){const d=dPath(p.pts,false,p.pts.length>2);return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${r1(p.w+grow*2)}" stroke-linecap="round" stroke-linejoin="round"/>`;}
+  if(p.t==='c')return `<circle cx="${r1(p.x)}" cy="${r1(p.y)}" r="${r1(Math.max(.5,p.r+grow))}" fill="${col}"/>`;
+  if(p.t==='e')return `<ellipse cx="${r1(p.x)}" cy="${r1(p.y)}" rx="${r1(Math.max(.5,p.rx+grow))}" ry="${r1(Math.max(.5,p.ry+grow))}" transform="rotate(${r1(p.rot||0)} ${r1(p.x)} ${r1(p.y)})" fill="${col}"/>`;
+  if(p.t==='p'){const d=dPath(p.pts,true,!p.sharp);return `<path d="${d}" fill="${col}"${grow>0?` stroke="${col}" stroke-width="${r1(grow*2)}" stroke-linejoin="round"`:''}/>`;}
+  return '';}
+/* 一块骨头（ghost=虚影，outlineOnly） */
+function boneSVG(pc,style='bone'){
+  const prims=pc.prims.filter(p=>!p.fo&&p.t!=='eye'&&p.t!=='m');
+  const far=prims.filter(p=>p.L==='far'&&p.t!=='h'&&p.t!=='d'),main=prims.filter(p=>p.L!=='far'&&p.t!=='h'&&p.t!=='d');
+  if(style==='ghost'){return `<g>${[...far,...main].map(p=>el(p,'#d9c7a1',2.4)).join('')}${[...far,...main].map(p=>el(p,'#f1e7d0',0)).join('')}</g>`;}
+  if(style==='imprint'){return `<g opacity=".55">${[...far,...main].map(p=>el(p,'rgba(80,55,25,.35)',1.5)).join('')}</g>`;}
+  let s='';
+  [[far,BONE.far],[main,BONE.fill]].forEach(([L,fill])=>{if(!L.length)return;
+    s+=L.map(p=>el(p,BONE.line,2.3)).join('')+L.map(p=>el(p,fill,0)).join('');
+    s+=`<g transform="translate(-.6 -.9)">`+L.filter(p=>p.t==='s'||p.t==='c'||p.t==='e').map(p=>{
+      const q={...p};if(q.t==='s')q.w=q.w*.38;else if(q.t==='c')q.r=q.r*.45;else{q.rx*=.55;q.ry*=.45}
+      return el(q,fill===BONE.far?'#e8d8b4':BONE.hi,0);}).join('')+'</g>';});
+  prims.filter(p=>p.t==='h').forEach(p=>s+=`<ellipse cx="${p.x}" cy="${p.y}" rx="${p.rx}" ry="${p.ry}" transform="rotate(${p.rot} ${p.x} ${p.y})" fill="${BONE.hole}" opacity=".85"/>`);
+  prims.filter(p=>p.t==='d').forEach(p=>s+=`<path d="${dPath(p.pts,false,true)}" fill="none" stroke="${BONE.line}" stroke-width="${p.w}" stroke-linecap="round" opacity=".7"/>`);
+  return `<g>${s}</g>`;}
+/* 复原后的恐龙 */
+function fleshSVG(d){
+  const out=shade(d.color,.62),cols={body:d.color,acc:d.acc||'#f6efdb',acc2:d.acc2||shade(d.color,.8),belly:d.belly};
+  const all=[];d.pieces.forEach(pc=>pc.prims.forEach(p=>{if(p.bo||p.t==='h'||p.t==='d')return;all.push({...p,F:p.F??(p.t==='s'?(pc.F||6):(pc.F||4)),L:p.L||'body'})}));
+  let s='';
+  ['back','far','body','near','top'].forEach(L=>{
+    const ps=all.filter(p=>p.L===L&&p.t!=='eye');if(!ps.length)return;
+    const main=ps.filter(p=>p.col!=='belly');
+    const fc=p=>{let c=cols[p.col||'body'];if(L==='far'&&!p.col)c=shade(c,.86);return c};
+    // 先画主体颜色的并集轮廓，再画配件
+    const body=main.filter(p=>!p.col),acc=main.filter(p=>p.col);
+    s+=body.map(p=>el(p,out,p.F+2.4)).join('')+body.map(p=>el(p,fc(p),p.F)).join('');
+    s+=ps.filter(p=>p.col==='belly').map(p=>el(p,cols.belly,0)).join('');
+    s+=acc.map(p=>el(p,shade(fc(p),.68),p.F+2.2)).join('')+acc.map(p=>el(p,fc(p),p.F)).join('');
+  });
+  all.filter(p=>p.t==='m').forEach(p=>s+=`<path d="${dPath(p.pts,false,true)}" fill="none" stroke="${out}" stroke-width="2.2" stroke-linecap="round"/>`);
+  const eye=all.find(p=>p.t==='eye');
+  if(eye){s+=`<g class="blink"><circle cx="${eye.x}" cy="${eye.y}" r="${eye.r+1.6}" fill="#fff" stroke="${out}" stroke-width="1.4"/><circle cx="${eye.x+1}" cy="${eye.y+.4}" r="${eye.r*.68}" fill="#2e2a26"/><circle cx="${eye.x+2}" cy="${eye.y-1}" r="${eye.r*.26}" fill="#fff"/></g>`;
+    s+=`<ellipse cx="${eye.x+eye.r*2.4}" cy="${eye.y+eye.r*2.2}" rx="${eye.r*1.1}" ry="${eye.r*.6}" fill="#f29a8e" opacity=".35"/>`;}
+  return `<g>${s}</g>`;}
+const groundSVG=()=>`<ellipse cx="200" cy="246" rx="190" ry="9" fill="rgba(110,80,40,.12)"/>`;
+function fullSVG(d,mode){ // 'flesh'|'bones'|'ghost'
+  const pcs=d.pieces;let inner=groundSVG();
+  if(mode==='flesh')inner+=fleshSVG(d);
+  else inner+=pcs.map(pc=>boneSVG(pc,mode==='ghost'?'ghost':'bone')).join('');
+  return `<svg viewBox="0 0 400 262" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;}
+function pieceSVG(pc,style='bone',pad=4){const b=pc.box;
+  return `<svg viewBox="${b.x-pad} ${b.y-pad} ${b.w+pad*2} ${b.h+pad*2}" xmlns="http://www.w3.org/2000/svg">${boneSVG(pc,style)}</svg>`;}
+
+/* ================= 声音 ================= */
+let AC=null,VOICE=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(freqs,gap=.13,vol=.07,type='sine',dur=.9){if(!SAVE.snd)return;const a=ac();if(!a)return;
+  freqs.forEach((f,i)=>{const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+i*gap;o.type=type;o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+    o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05);});}
+const sFound=()=>tone([659,784,988,1319],.11,.06);
+const sPlace=()=>{tone([196],0,.08,'triangle',.25);setTimeout(()=>tone([784,988],.1,.05),80)};
+const sBack=()=>tone([392,330],.14,.04);
+const sDone=()=>tone([523,659,784,1047,784,1047,1319],.16,.055,'sine',1.2);
+let brushNode=null;
+function brushSound(on){if(!SAVE.snd){on=false}const a=on?ac():AC;if(!a)return;
+  if(on&&!brushNode){const len=a.sampleRate*1,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+    const src=a.createBufferSource();src.buffer=buf;src.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=.7;
+    const g=a.createGain();g.gain.value=0;src.connect(f).connect(g).connect(a.destination);src.start();brushNode={src,g,f};}
+  if(brushNode){brushNode.g.gain.setTargetAtTime(on?.035:0,a.currentTime,.06)}}
+function brushWiggle(v){if(brushNode&&AC)brushNode.f.frequency.setTargetAtTime(1800+v*900,AC.currentTime,.05)}
+function pickVoice(){const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/zh[-_]CN/i.test(v.lang)&&/female|婷|Tingting|Xiaoxiao|Yaoyao|Google/i.test(v.name))||vs.find(v=>/zh[-_]CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t,cancel=true){if(!SAVE.snd||!('speechSynthesis' in window))return;if(cancel)speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu,''));u.lang='zh-CN';if(VOICE)u.voice=VOICE;u.rate=.85;u.pitch=1.12;speechSynthesis.speak(u)}
+function paintSnd(){document.querySelectorAll('.snd').forEach(b=>b.textContent=SAVE.snd?'🔊':'🔇')}
+document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{SAVE.snd=!SAVE.snd;save();paintSnd();if(SAVE.snd){tone([523,659]);speak('声音打开了')}else{brushSound(false);if('speechSynthesis' in window)speechSynthesis.cancel()}});
+paintSnd();
+
+/* ================= 页面切换 ================= */
+let CUR=null;
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id));}
+function setMsg(id,t){const m=$(id);m.style.opacity=0;setTimeout(()=>{m.textContent=t;m.style.opacity=1},180)}
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=goHome);
+function goHome(){stopDig();if('speechSynthesis' in window)speechSynthesis.cancel();buildHome();show('home')}
+
+/* ================= 首页 ================= */
+function moundSVG(i){const hue=['#e5c58c','#dcb97f','#e9cd98','#d9b27a','#e3c189','#dfbd85','#e7c992'][i%7];
+  return `<svg viewBox="0 0 400 262"><rect width="400" height="262" rx="24" fill="#dcecf1"/><path d="M0 170 Q100 150 200 160 T400 158 V262 H0Z" fill="#cfe3b5"/>
+  <path d="M40 240 Q90 130 200 122 Q312 130 362 240Z" fill="${hue}" stroke="#b88f55" stroke-width="4"/>
+  <path d="M90 200 q30 -8 60 0 M220 176 q34 -8 64 2 M160 222 q30 -6 60 0" stroke="#c9a467" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <circle cx="150" cy="168" r="6" fill="#c6a06a"/><circle cx="262" cy="206" r="5" fill="#c6a06a"/>
+  <path d="M232 128 V58" stroke="#8d6a40" stroke-width="6" stroke-linecap="round"/><path d="M234 60 L284 74 L234 90Z" fill="url(#flagG)" stroke="#c99530" stroke-width="3" stroke-linejoin="round"/>
+  <text x="200" y="215" text-anchor="middle" font-size="60" font-weight="800" fill="#fff" opacity=".9">?</text></svg>`;}
+function buildHome(){const box=$('sites');box.innerHTML='';
+  const nextI=DINOS.findIndex(d=>!SAVE.done[d.id]);
+  DINOS.forEach((d,i)=>{const b=document.createElement('button');b.className='site'+(i===nextI?' next':'');
+    const n=SAVE.done[d.id]||0;
+    if(n){b.innerHTML=`<svg viewBox="0 0 400 262"><rect width="400" height="262" rx="24" fill="#f6eedc"/>${groundSVG()}${fleshSVG(d)}</svg><b>${d.name}</b><small>🦴 ${d.pieces.length} 块骨头</small><span class="star">⭐ ${n}</span>`;}
+    else b.innerHTML=`${moundSVG(i)}<b>挖掘点 ${i+1}</b><small>🦴 ${d.pieces.length} 块骨头</small>`;
+    b.onclick=()=>{ac();startDig(i)};box.appendChild(b);});
+}
+$('toMuseum').onclick=()=>{ac();openMuseum()};
+
+/* ================= 挖掘 ================= */
+const PW=400,PH=300,RES=2;
+let digS=null,brushR=()=>SAVE.big?40:26;
+const bed=$('bed'),sand=$('sand'),fx=$('fx'),bonesSvg=$('bones');
+[bed,sand,fx].forEach(c=>{c.width=PW*RES;c.height=PH*RES});
+const sctx=sand.getContext('2d',{willReadFrequently:true}),fctx=fx.getContext('2d'),bctx=bed.getContext('2d');
+function seeded(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
+function paintBed(r){const c=bctx;c.setTransform(RES,0,0,RES,0,0);
+  const g=c.createLinearGradient(0,0,0,PH);g.addColorStop(0,'#c89f66');g.addColorStop(1,'#b58a54');c.fillStyle=g;c.fillRect(0,0,PW,PH);
+  for(let i=0;i<1600;i++){c.fillStyle=`rgba(${r()<.5?'90,60,25':'240,215,170'},${.05+r()*.12})`;c.beginPath();c.arc(r()*PW,r()*PH,r()*1.6+.3,0,7);c.fill()}
+  for(let i=0;i<5;i++){c.strokeStyle='rgba(120,85,40,.18)';c.lineWidth=2+r()*3;c.beginPath();const y=r()*PH;c.moveTo(0,y);for(let x=0;x<=PW;x+=40)c.lineTo(x,y+Math.sin(x/60+i)*6);c.stroke()}
+  for(let i=0;i<14;i++){const x=r()*PW,y=r()*PH,rr=2+r()*5;c.fillStyle=`hsl(${25+r()*15},${20+r()*15}%,${45+r()*15}%)`;c.beginPath();c.ellipse(x,y,rr*1.3,rr,r()*3,0,7);c.fill();c.fillStyle='rgba(255,255,255,.25)';c.beginPath();c.ellipse(x-rr*.3,y-rr*.3,rr*.5,rr*.3,0,0,7);c.fill()}}
+function paintSand(r){const c=sctx;c.globalCompositeOperation='source-over';c.setTransform(RES,0,0,RES,0,0);
+  const g=c.createLinearGradient(0,0,PW,PH);g.addColorStop(0,'#f0d7a2');g.addColorStop(.5,'#e6c68b');g.addColorStop(1,'#dcb779');c.fillStyle=g;c.fillRect(0,0,PW,PH);
+  for(let i=0;i<9;i++){c.fillStyle=`rgba(${r()<.5?'255,240,205':'200,160,100'},.18)`;c.beginPath();c.ellipse(r()*PW,r()*PH,40+r()*80,14+r()*24,r()*3,0,7);c.fill()}
+  for(let i=0;i<5000;i++){const t=r();c.fillStyle=t<.45?`rgba(160,115,55,${.1+r()*.2})`:t<.9?`rgba(255,248,225,${.15+r()*.3})`:`rgba(120,90,50,${.2+r()*.2})`;c.fillRect(r()*PW,r()*PH,r()*1.6+.4,r()*1.6+.4)}
+  for(let i=0;i<22;i++){const x=r()*PW,y=r()*PH,rr=1.5+r()*3.5;c.fillStyle=`hsl(${28+r()*20},${18+r()*20}%,${55+r()*18}%)`;c.beginPath();c.ellipse(x,y,rr*1.3,rr,r()*3,0,7);c.fill();c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.arc(x-rr*.35,y-rr*.35,rr*.35,0,7);c.fill()}
+  // 小贝壳和小叶子化石点缀
+  for(let i=0;i<3;i++){const x=20+r()*(PW-40),y=20+r()*(PH-40);c.save();c.translate(x,y);c.rotate(r()*6);c.strokeStyle='rgba(150,110,60,.45)';c.lineWidth=1.4;c.beginPath();for(let a=0;a<12;a+=.3){const rr=a*.55;c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}c.stroke();c.restore()}}
+function layoutPit(){const pw=$('pitwrap'),play=$('digPlay'),side=document.querySelector('#dig .side');
+  const land=matchMedia('(min-aspect-ratio:5/4)').matches;
+  const rect=play.getBoundingClientRect();
+  let aw=rect.width-24,ah=rect.height-24;
+  if(land)aw-=side.getBoundingClientRect().width+14;else ah-=side.getBoundingClientRect().height+10;
+  let w=Math.min(aw,ah*4/3,860);w=Math.max(220,w);const h=w*3/4;
+  $('pit').style.width=w+'px';$('pit').style.height=h+'px';}
+function placePieces(d,r){
+  let sc=.74;
+  for(let tries=0;tries<40;tries++){const placed=[];let ok=true;
+    const order=d.pieces.map((_,i)=>i).sort((a,b)=>d.pieces[b].box.w*d.pieces[b].box.h-d.pieces[a].box.w*d.pieces[a].box.h);
+    for(const i of order){const pc=d.pieces[i];let good=null;
+      for(let k=0;k<400&&!good;k++){const rot=rnd(-28,28),rr=rot*Math.PI/180,w=pc.box.w*sc,h=pc.box.h*sc;
+        const hw=(Math.abs(w*Math.cos(rr))+Math.abs(h*Math.sin(rr)))/2,hh=(Math.abs(w*Math.sin(rr))+Math.abs(h*Math.cos(rr)))/2;
+        if(hw*2>PW-30||hh*2>PH-30)continue;
+        const x=rnd(16+hw,PW-16-hw),y=rnd(16+hh,PH-16-hh);
+        if(placed.every(q=>Math.abs(q.x-x)>q.hw+hw+6||Math.abs(q.y-y)>q.hh+hh+6))good={i,x,y,rot,hw,hh,sc};}
+      if(!good){ok=false;break}placed.push(good);}
+    if(ok)return placed.sort((a,b)=>a.i-b.i);sc*=.95;}
+  return d.pieces.map((pc,i)=>({i,x:60+(i%3)*140,y:70+Math.floor(i/3)*150,rot:0,sc:.5,hw:40,hh:40}));}
+function xf(pl,pc,x,y){const r=pl.rot*Math.PI/180,dx=(x-pc.box.cx)*pl.sc,dy=(y-pc.box.cy)*pl.sc;return [pl.x+dx*Math.cos(r)-dy*Math.sin(r),pl.y+dx*Math.sin(r)+dy*Math.cos(r)]}
+function startDig(i){
+  const d=DINOS[i];CUR=d;const r=seeded(Date.now());
+  const pl=placePieces(d,r);
+  digS={d,pl,found:new Set(),peek:new Set(),dragging:false,last:null,busy:false,idle:0,dirty:false,done:false,stamps:0};
+  $('digTitle').textContent=SAVE.done[d.id]?`挖 ${d.name}`:`挖掘点 ${i+1}`;
+  paintBed(r);paintSand(r);fctx.clearRect(0,0,fx.width,fx.height);
+  bonesSvg.innerHTML=pl.map(p=>{const pc=d.pieces[p.i];return `<g id="pb${p.i}" transform="translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${p.sc}) translate(${-pc.box.cx} ${-pc.box.cy})"><g class="imp" style="display:none">${boneSVG(pc,'imprint')}</g><g class="real">${boneSVG(pc)}</g></g>`}).join('');
+  $('tray').innerHTML=d.pieces.map((pc,k)=>`<div class="slot" id="slot${k}" title="${pc.name}">${pieceSVG(pc,'ghost',6)}</div>`).join('');
+  $('toBuild').style.display='none';
+  paintTools();updCount();show('dig');
+  requestAnimationFrame(()=>{layoutPit();});
+  setMsg('digMsg','用刷子在沙子上轻轻刷一刷 👆');
+  speak(`这里埋着 ${d.pieces.length} 块恐龙骨头。用刷子轻轻刷开沙子吧！`);
+  digLoop(++digTok);}
+function stopDig(){if(digS){digS.done=true}brushSound(false);$('brushIc').style.display='none'}
+function updCount(){if(!digS)return;$('digCount').textContent=`找到 ${digS.found.size} / ${digS.d.pieces.length} 块骨头`}
+function paintTools(){$('bSmall').classList.toggle('on',!SAVE.big);$('bBig').classList.toggle('on',SAVE.big)}
+$('bSmall').onclick=()=>{SAVE.big=false;save();paintTools()};
+$('bBig').onclick=()=>{SAVE.big=true;save();paintTools()};
+window.addEventListener('resize',()=>{if($('dig').classList.contains('show'))layoutPit();if($('build').classList.contains('show'))layoutBoard()});
+function pitPos(e){const r=fx.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*PW,y:(e.clientY-r.top)/r.height*PH,sx:e.clientX-r.left,sy:e.clientY-r.top}}
+const parts=[];
+function stamp(x,y){const R=brushR(),c=sctx;c.save();c.setTransform(RES,0,0,RES,0,0);c.globalCompositeOperation='destination-out';
+  const g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba(0,0,0,.34)');g.addColorStop(.6,'rgba(0,0,0,.2)');g.addColorStop(1,'rgba(0,0,0,0)');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill();c.restore();
+  if(parts.length<160&&Math.random()<.7)for(let k=0;k<2;k++){const a=rnd(0,6.28),sp=rnd(.6,2.2);parts.push({x:x+Math.cos(a)*R*.5,y:y+Math.sin(a)*R*.5,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-.6,life:1,r:rnd(.8,2.2),c:Math.random()<.5?'#e9cc95':'#d2ad6f'})}
+  digS.dirty=true;digS.stamps++;}
+function brushTo(p){const s=digS;if(!s.last){stamp(p.x,p.y);s.last=p;return}
+  const dx=p.x-s.last.x,dy=p.y-s.last.y,dist=Math.hypot(dx,dy),step=Math.max(3,brushR()*.22);
+  if(dist<step)return;const n=Math.ceil(dist/step);for(let k=1;k<=n;k++)stamp(s.last.x+dx*k/n,s.last.y+dy*k/n);
+  brushWiggle(Math.min(1,dist/20));s.last=p;}
+function moveIcon(p,down){const ic=$('brushIc');ic.style.display='block';const sz=Math.max(48,Math.min(72,fx.getBoundingClientRect().width*.12));ic.style.width=ic.style.height=sz+'px';
+  ic.style.transform=`translate(${p.sx-sz*.2}px,${p.sy-sz*.85}px) rotate(${down?Math.sin(Date.now()/60)*10:0}deg)`;}
+fx.addEventListener('pointerdown',e=>{if(!digS||digS.done)return;ac();fx.setPointerCapture(e.pointerId);digS.dragging=true;digS.last=null;digS.idle=0;const p=pitPos(e);brushTo(p);moveIcon(p,true);brushSound(true);clearHint()});
+fx.addEventListener('pointermove',e=>{if(!digS||digS.done)return;const p=pitPos(e);moveIcon(p,digS.dragging);if(digS.dragging){brushTo(p);digS.idle=0}});
+['pointerup','pointercancel'].forEach(t=>fx.addEventListener(t,e=>{if(!digS)return;digS.dragging=false;digS.last=null;brushSound(false);if(e.pointerType!=='mouse')$('brushIc').style.display='none'}));
+fx.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')$('brushIc').style.display='none'});
+let lastCheck=0,hint=null;
+function clearHint(){hint=null}
+let digTok=0;
+function digLoop(tok){if(!digS||digS.done||tok!==digTok)return;requestAnimationFrame(()=>digLoop(tok));const now=performance.now();
+  // 粒子 + 提示光圈
+  fctx.setTransform(RES,0,0,RES,0,0);fctx.clearRect(0,0,PW,PH);
+  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.x+=q.vx;q.y+=q.vy;q.vy+=.08;q.vx*=.96;q.life-=.03;if(q.life<=0){parts.splice(i,1);continue}
+    fctx.globalAlpha=q.life;fctx.fillStyle=q.c;fctx.beginPath();fctx.arc(q.x,q.y,q.r,0,7);fctx.fill()}
+  fctx.globalAlpha=1;
+  if(hint){const t=(now-hint.t0)/1000;if(t>4.5)hint=null;else{const a=Math.min(1,t*2,(4.5-t)*1.5)*(.55+.25*Math.sin(t*3));
+    const g=fctx.createRadialGradient(hint.x,hint.y,4,hint.x,hint.y,hint.r);g.addColorStop(0,`rgba(255,240,170,${a*.6})`);g.addColorStop(1,'rgba(255,240,170,0)');
+    fctx.fillStyle=g;fctx.beginPath();fctx.arc(hint.x,hint.y,hint.r,0,7);fctx.fill();
+    fctx.strokeStyle=`rgba(255,250,220,${a})`;fctx.lineWidth=3;fctx.setLineDash([8,8]);fctx.lineDashOffset=-t*20;fctx.beginPath();fctx.arc(hint.x,hint.y,hint.r*.8,0,7);fctx.stroke();fctx.setLineDash([])}}
+  // 微光：已经露出一点的骨头
+  digS.pl.forEach(p=>{if(digS.found.has(p.i)||!p.vis||p.vis<.2)return;const t=now/1000+p.i;const a=.25+.2*Math.sin(t*2);
+    const [sx,sy]=[p.x+Math.cos(t*.7)*p.hw*.5,p.y+Math.sin(t*.9)*p.hh*.5];fctx.fillStyle=`rgba(255,255,240,${a})`;
+    fctx.beginPath();fctx.moveTo(sx,sy-5);fctx.lineTo(sx+1.3,sy-1.3);fctx.lineTo(sx+5,sy);fctx.lineTo(sx+1.3,sy+1.3);fctx.lineTo(sx,sy+5);fctx.lineTo(sx-1.3,sy+1.3);fctx.lineTo(sx-5,sy);fctx.lineTo(sx-1.3,sy-1.3);fctx.fill()});
+  if(digS.dirty&&now-lastCheck>160){lastCheck=now;digS.dirty=false;checkBones()}
+  if(!digS.dragging){digS.idle+=1/60;if(digS.idle>28&&!hint&&!digS.busy){digS.idle=0;showHint(true)}}}
+function checkBones(){const s=digS,d=s.d;const img=sctx.getImageData(0,0,sand.width,sand.height).data;
+  s.pl.forEach(p=>{if(s.found.has(p.i))return;const pc=d.pieces[p.i];let clear=0;
+    pc.samples.forEach(([x,y])=>{const [X,Y]=xf(p,pc,x,y);const ix=Math.round(X*RES),iy=Math.round(Y*RES);
+      if(ix<0||iy<0||ix>=sand.width||iy>=sand.height){clear++;return}if(img[(iy*sand.width+ix)*4+3]<90)clear++;});
+    p.vis=clear/pc.samples.length;
+    if(p.vis>.22&&!s.peek.has(p.i)&&s.peek.size===0&&s.found.size===0){s.peek.add(p.i);setMsg('digMsg','咦，露出一点点骨头了！继续刷 ✨');speak('咦，露出一点点骨头了！继续刷。')}
+    if(p.vis>=.74)foundBone(p);});}
+function foundBone(p){const s=digS,pc=s.d.pieces[p.i];s.found.add(p.i);updCount();
+  // 把剩下的沙子轻轻吹开
+  const c=sctx;c.save();c.setTransform(RES,0,0,RES,0,0);c.globalCompositeOperation='destination-out';
+  pc.samples.forEach(([x,y])=>{const [X,Y]=xf(p,pc,x,y);const g=c.createRadialGradient(X,Y,0,X,Y,14);g.addColorStop(0,'rgba(0,0,0,.9)');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.beginPath();c.arc(X,Y,14,0,7);c.fill()});c.restore();
+  sFound();
+  const all=s.found.size===s.d.pieces.length;
+  setMsg('digMsg',all?`全部找到啦！一共 ${s.d.pieces.length} 块骨头 🎉`:`找到了！是${pc.name} 🦴`);
+  speak(all?`太棒了！${s.d.pieces.length} 块骨头全部找到啦！我们去把它拼起来吧。`:`找到了！是${pc.name}。`);
+  const g=$('pb'+p.i);
+  setTimeout(()=>{ // 飞进托盘
+    const pr=$('pit').getBoundingClientRect(),k=pr.width/PW,slot=$('slot'+p.i),sr=slot.getBoundingClientRect();
+    const fly=document.createElement('div');fly.className='fly';const w=pc.box.w*p.sc*k,h=pc.box.h*p.sc*k;
+    fly.style.width=w+'px';fly.style.height=h+'px';fly.innerHTML=pieceSVG(pc,'bone',0).replace('<svg','<svg style="width:100%;height:100%;overflow:visible"');
+    document.body.appendChild(fly);g.querySelector('.real').style.display='none';g.querySelector('.imp').style.display='';
+    const x0=pr.left+p.x*k-w/2,y0=pr.top+p.y*k-h/2,fs=Math.min(sr.width*.86/w,sr.height*.86/h);
+    const x1=sr.left+sr.width/2-w/2,y1=sr.top+sr.height/2-h/2;
+    const an=fly.animate([{transform:`translate(${x0}px,${y0}px) rotate(${p.rot}deg) scale(1)`},
+      {transform:`translate(${x0}px,${y0-30}px) rotate(${p.rot*.5}deg) scale(1.12)`,offset:.3},
+      {transform:`translate(${x1}px,${y1}px) rotate(0deg) scale(${fs})`}],{duration:1100,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'});
+    an.onfinish=()=>{fly.remove();slot.classList.add('got');slot.innerHTML=pieceSVG(pc,'bone',6);
+      if(all){$('toBuild').style.display='';setTimeout(()=>{if(digS&&!digS.done&&$('dig').classList.contains('show'))goBuild()},3200)}};
+  },650);}
+function showHint(auto){const s=digS;if(!s)return;const left=s.pl.filter(p=>!s.found.has(p.i));if(!left.length)return;
+  left.sort((a,b)=>(b.vis||0)-(a.vis||0));const p=left[0];hint={x:p.x,y:p.y,r:Math.max(p.hw,p.hh)*.9+12,t0:performance.now()};
+  setMsg('digMsg','看，发光的地方好像有骨头 ✨');if(!auto)speak('看，发光的地方好像有骨头。');}
+$('bHint').onclick=()=>{ac();showHint(false)};
+$('toBuild').onclick=()=>goBuild();
+
+/* ================= 拼骨架 ================= */
+let B=null;
+function layoutBoard(){const wrap=$('boardwrap'),play=$('buildPlay'),side=$('bside');
+  const land=matchMedia('(min-aspect-ratio:5/4)').matches;
+  const r=play.getBoundingClientRect();let aw=r.width-20,ah=r.height-20;
+  if(land)aw-=side.getBoundingClientRect().width+14;else ah-=side.getBoundingClientRect().height+10;
+  let w=Math.min(aw,ah*400/262,900);w=Math.max(240,w);$('board').style.width=w+'px';$('board').style.height=(w*262/400)+'px';}
+function goBuild(){stopDig();const d=CUR;
+  B={d,placed:new Set(),sel:null,done:false};
+  $('buildTitle').textContent='拼骨架';
+  const bd=$('board');
+  bd.innerHTML=`<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(160,130,80,.08)" stroke-width="1"/></pattern></defs>
+   <rect width="400" height="262" fill="url(#grid)"/>${groundSVG()}
+   <g id="ghosts">${d.pieces.map(pc=>`<g class="ghost" id="gh${pc.i}">${boneSVG(pc,'ghost')}</g>`).join('')}</g>
+   <g id="glowL"></g><g id="placedL">${d.pieces.map(pc=>`<g id="pl${pc.i}"></g>`).join('')}</g><g id="fleshL" style="opacity:0;transition:opacity 2.4s ease"></g>`;
+  const order=d.pieces.map(pc=>pc.i).sort(()=>Math.random()-.5);
+  $('btray').innerHTML=order.map(i=>`<div class="piece" data-i="${i}" aria-label="${d.pieces[i].name}">${pieceSVG(d.pieces[i],'bone',6)}</div>`).join('');
+  $('btray').style.display='';$('info').classList.remove('show');
+  document.querySelectorAll('#btray .piece').forEach(pe=>pe.addEventListener('pointerdown',pieceDown));
+  show('build');requestAnimationFrame(layoutBoard);
+  setMsg('buildMsg','把骨头拖到一样形状的地方 🦴');
+  speak('把每块骨头，放到形状一样的地方。也可以先点一下骨头，再点发光的地方。');}
+function glowTarget(i,on){const L=$('glowL');L.innerHTML='';if(!on)return;const pc=B.d.pieces[i];
+  const prims=pc.prims.filter(p=>!p.fo&&p.t!=='eye'&&p.t!=='h'&&p.t!=='d');
+  L.innerHTML=`<g class="glow">${prims.map(p=>el(p,'#f3c64f',4.5)).join('')}${prims.map(p=>el(p,'#fff3c4',1)).join('')}</g>`;}
+function boardK(){const r=$('board').getBoundingClientRect();return {r,k:r.width/400}}
+let drag=null;
+function pieceDown(e){if(!B||B.done)return;ac();const pe=e.currentTarget,i=+pe.dataset.i;if(B.placed.has(i))return;
+  e.preventDefault();pe.setPointerCapture(e.pointerId);
+  drag={pe,i,x0:e.clientX,y0:e.clientY,moved:false,el:null,touch:e.pointerType!=='mouse'};
+  pe.onpointermove=pieceMove;pe.onpointerup=pieceUp;pe.onpointercancel=pieceUp;}
+function makeDragEl(i){const pc=B.d.pieces[i],{k}=boardK(),pad=4;const de=document.createElement('div');de.className='drag';
+  const w=(pc.box.w+pad*2)*k,h=(pc.box.h+pad*2)*k;de.style.width=w+'px';de.style.height=h+'px';de.innerHTML=pieceSVG(pc,'bone',pad).replace('<svg','<svg style="width:100%;height:100%"');
+  document.body.appendChild(de);return {de,w,h};}
+function pieceMove(e){if(!drag)return;const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+  if(!drag.moved&&Math.hypot(dx,dy)>10){drag.moved=true;const m=makeDragEl(drag.i);Object.assign(drag,m);drag.pe.style.opacity=.25;selectPiece(drag.i,true)}
+  if(drag.moved){const oy=drag.touch?-Math.min(50,drag.h*.35):0;drag.cx=e.clientX;drag.cy=e.clientY+oy;drag.de.style.transform=`translate(${drag.cx-drag.w/2}px,${drag.cy-drag.h/2}px) scale(1.04)`}}
+function pieceUp(e){if(!drag)return;const d=drag;drag=null;d.pe.onpointermove=d.pe.onpointerup=d.pe.onpointercancel=null;
+  if(!d.moved){selectPiece(B.sel===d.i?null:d.i);return}
+  const pc=B.d.pieces[d.i],{r,k}=boardK();const tx=r.left+pc.box.cx*k,ty=r.top+pc.box.cy*k;
+  const tol=Math.max(56,r.width*.15);
+  if(Math.hypot(d.cx-tx,d.cy-ty)<tol){snapIn(d.i,d.de,d.cx,d.cy)}
+  else{// 轻轻飘回去
+    const pr=d.pe.getBoundingClientRect();const an=d.de.animate([{transform:`translate(${d.cx-d.w/2}px,${d.cy-d.h/2}px) scale(1.04)`},{transform:`translate(${pr.left+pr.width/2-d.w/2}px,${pr.top+pr.height/2-d.h/2}px) scale(${Math.min(pr.width/d.w,pr.height/d.h)*.85})`}],{duration:520,easing:'ease-in-out',fill:'forwards'});
+    an.onfinish=()=>{d.de.remove();d.pe.style.opacity=''};sBack();
+    selectPiece(d.i,true);setMsg('buildMsg','差一点点！放到发光的地方试试 ✨');speak('差一点点，放到发光的地方试试。');}}
+function selectPiece(i,keep){B.sel=i;document.querySelectorAll('#btray .piece').forEach(p=>p.classList.toggle('sel',+p.dataset.i===i));glowTarget(i,i!=null);
+  if(i!=null&&!keep){setMsg('buildMsg',`${B.d.pieces[i].name}要放在发光的地方 ✨`);speak(`${B.d.pieces[i].name}，要放在发光的地方。`)}}
+$('board').addEventListener('pointerdown',e=>{if(!B||B.done||B.sel==null)return;const pc=B.d.pieces[B.sel],{r,k}=boardK();
+  const x=(e.clientX-r.left)/k,y=(e.clientY-r.top)/k;const b=pc.box;
+  if(x>b.x-14&&x<b.x+b.w+14&&y>b.y-14&&y<b.y+b.h+14){const pe=document.querySelector(`#btray .piece[data-i="${B.sel}"]`),pr=pe.getBoundingClientRect();const m=makeDragEl(B.sel);
+    pe.style.opacity=.25;snapIn(B.sel,m.de,pr.left+pr.width/2,pr.top+pr.height/2,m)}
+  else{glowTarget(B.sel,true);setMsg('buildMsg','在发光的地方点一下 ✨')}});
+function snapIn(i,de,cx,cy,m){const pc=B.d.pieces[i],{r,k}=boardK(),pad=4;const w=(pc.box.w+pad*2)*k,h=(pc.box.h+pad*2)*k;
+  const x1=r.left+(pc.box.x-pad)*k,y1=r.top+(pc.box.y-pad)*k;
+  B.placed.add(i);glowTarget(null,false);B.sel=null;document.querySelectorAll('#btray .piece').forEach(p=>p.classList.remove('sel'));
+  const an=de.animate([{transform:`translate(${cx-w/2}px,${cy-h/2}px) scale(${m?.5:1.04})`},{transform:`translate(${x1}px,${y1}px) scale(1)`}],{duration:m?650:320,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'});
+  an.onfinish=()=>{de.remove();$('pl'+i).innerHTML=boneSVG(pc);$('gh'+i).style.opacity=0;
+    const pe=document.querySelector(`#btray .piece[data-i="${i}"]`);if(pe)pe.classList.add('used');sPlace();
+    const left=B.d.pieces.length-B.placed.size;
+    if(!left)finishBuild();else{setMsg('buildMsg',`放好了！还有 ${left} 块 🦴`);speak(`${pc.name}放好了！`)}};}
+function finishBuild(){B.done=true;const d=B.d;setMsg('buildMsg','骨架拼好啦！看，恐龙要醒过来了……');speak('骨架拼好啦！看，恐龙要醒过来了。');
+  sDone();setTimeout(()=>{$('btray').style.display='none';
+    const fl=$('fleshL');fl.innerHTML=`<g class="breath">${fleshSVG(d)}</g>`;requestAnimationFrame(()=>{fl.style.opacity=1});
+    setTimeout(()=>{$('placedL').style.transition='opacity 1.5s';$('placedL').style.opacity=0;
+      SAVE.done[d.id]=(SAVE.done[d.id]||0)+1;save();
+      const fact=d.facts[(SAVE.done[d.id]-1)%d.facts.length];
+      $('infoName').textContent=d.name;$('infoFact').textContent=fact;$('info').classList.add('show');layoutBoard();
+      setMsg('buildMsg',`是${d.name}！它复活啦 🎉`);speak(`是${d.name}！${fact}`);
+      $('infoSay').onclick=()=>speak(`${d.name}。${fact}`);},2600);},1300);}
+$('infoMuseum').onclick=()=>openMuseum();
+$('infoAgain').onclick=()=>{const i=DINOS.findIndex(x=>!SAVE.done[x.id]);startDig(i>=0?i:Math.floor(Math.random()*DINOS.length))};
+
+/* ================= 博物馆 ================= */
+function openMuseum(){stopDig();const g=$('musGrid');const n=DINOS.filter(d=>SAVE.done[d.id]).length;
+  $('musMsg').textContent=n?`已经复原了 ${n} / ${DINOS.length} 种恐龙，点一点听介绍`:'还没有恐龙哦，先去挖化石吧！';
+  g.innerHTML=DINOS.map((d,i)=>{const c=SAVE.done[d.id];return c?`<button class="ex" data-i="${i}"><svg viewBox="0 0 400 262">${groundSVG()}${fleshSVG(d)}</svg><b>${d.name}</b><small>复原了 ${c} 次</small></button>`
+    :`<div class="ex lock"><svg viewBox="0 0 400 262" opacity=".7">${groundSVG()}${d.pieces.map(pc=>boneSVG(pc,'ghost')).join('')}</svg><b>？？？</b><small>还在沙子里</small></div>`}).join('');
+  g.querySelectorAll('button.ex').forEach(b=>b.onclick=()=>openModal(DINOS[+b.dataset.i]));
+  show('museum');speak(n?`化石博物馆。已经复原了 ${n} 种恐龙。`:'化石博物馆。先去挖化石吧！');}
+let mBones=false;
+function openModal(d){mBones=false;$('mName').textContent=d.name;
+  const paint=()=>{$('mArt').innerHTML=fullSVG(d,mBones?'bones':'flesh');$('mToggle').textContent=mBones?'🦖 看样子':'🦴 看骨架'};paint();
+  $('mToggle').onclick=()=>{mBones=!mBones;paint()};
+  $('mFacts').innerHTML=d.facts.map((f,k)=>`<div class="fact"><button data-k="${k}" aria-label="读">🔊</button><span>${f}</span></div>`).join('');
+  $('mFacts').querySelectorAll('button').forEach(b=>b.onclick=()=>speak(d.facts[+b.dataset.k]));
+  $('modal').classList.add('show');speak(`${d.name}。${d.facts[0]}`);}
+$('mClose').onclick=()=>{$('modal').classList.remove('show');if('speechSynthesis' in window)speechSynthesis.cancel()};
+$('modal').onclick=e=>{if(e.target===$('modal'))$('mClose').onclick()};
+
+buildHome();
+</script>
+</body>
+</html>

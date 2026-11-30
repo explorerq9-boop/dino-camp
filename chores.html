@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>恐龙小帮手</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#f3efe6;color:#3d4a3a;
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;touch-action:manipulation}
+button{font-family:inherit;color:inherit;border:none;cursor:pointer;touch-action:manipulation}
+.screen{position:absolute;inset:0;display:none}
+.screen.show{display:flex;animation:fade .5s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* ---------- home ---------- */
+#home{flex-direction:column;align-items:center;overflow-y:auto;padding:16px 18px 40px;
+ background:radial-gradient(1200px 500px at 20% -10%,#dff1e4 0,transparent 60%),radial-gradient(900px 500px at 100% 0,#fde9d2 0,transparent 55%),#f6f1e7}
+.hbar,.sec,.grid,#wall,#days,#lists{flex:none}
+#days{width:100%;max-width:1160px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.day{border-radius:30px;padding:16px 10px 14px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 12px 24px rgba(0,0,0,.16);position:relative;overflow:hidden}
+.day:active{transform:scale(.96)}
+.day::after{content:"";position:absolute;right:-30px;top:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.16)}
+.day .de{font-size:58px;line-height:1.1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.2))}
+.day .dn{font-size:28px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.day .bar{width:80%;height:12px;border-radius:6px;background:rgba(255,255,255,.35);overflow:hidden}
+.day .bar i{display:block;height:100%;background:#fff;border-radius:6px}
+.day .dc{font-size:18px;font-weight:800;opacity:.95}
+#lists{width:100%;max-width:1160px}
+.card .num{position:absolute;top:14px;left:14px;width:36px;height:36px;border-radius:50%;background:#fff;font-size:20px;font-weight:900;color:#5b4a3a;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.card.ok .num{background:#4cae4f;color:#fff}
+#per{min-width:70px;height:56px;border-radius:28px;background:#fff;box-shadow:0 6px 14px rgba(80,60,30,.16);display:flex;align-items:center;justify-content:center;padding:0 14px;font-size:22px;font-weight:900;color:#5b4a3a;flex:none}
+#per:empty{visibility:hidden}
+@media (max-width:900px){#days{grid-template-columns:repeat(2,1fr)}}
+.hbar{width:100%;max-width:1160px;display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,#7cc576,#4f9a52);border-radius:34px;padding:10px 20px 10px 10px;box-shadow:0 12px 28px rgba(60,110,50,.25);color:#fff;position:relative;overflow:hidden}
+.hbar::after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hbar svg{width:120px;height:120px;flex:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.18))}
+.htitle{font-size:44px;font-weight:900;letter-spacing:3px;text-shadow:0 3px 0 rgba(0,0,0,.12)}
+.hsub{font-size:22px;opacity:.92;margin-top:2px}
+.round{width:70px;height:70px;border-radius:50%;background:#fff;font-size:34px;box-shadow:0 6px 14px rgba(80,60,30,.16);flex:none;position:relative;z-index:1}
+.round:active{transform:scale(.94)}
+.sec{width:100%;max-width:1160px;font-size:28px;font-weight:900;margin:26px 4px 12px;display:flex;align-items:center;gap:10px;color:#4a4033}
+.sec small{font-size:20px;color:#a08c6c;font-weight:700}
+.grid{width:100%;max-width:1160px;display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:20px}
+.card{background:#fff;border-radius:28px;padding:9px 9px 12px;box-shadow:0 10px 24px rgba(90,70,40,.13),0 2px 0 rgba(0,0,0,.03);display:flex;flex-direction:column;align-items:stretch;gap:8px;position:relative;transition:transform .15s}
+.card:active{transform:scale(.96)}
+.card .th{width:100%;aspect-ratio:880/560;border-radius:20px;display:block;background:#eee5d6;object-fit:cover;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.card .row{display:flex;align-items:center;justify-content:center;gap:8px}
+.card .ic{font-size:30px;line-height:1}
+.card .nm{font-size:26px;font-weight:900;color:#3f3a30}
+.card .st{position:absolute;top:16px;right:16px;font-size:18px;font-weight:900;color:#8a5b00;background:#ffe27a;border-radius:20px;padding:3px 10px;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+#wall{width:100%;max-width:1160px;background:#fffaf0;border-radius:28px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;box-shadow:inset 0 0 0 3px #f1e3c4;min-height:96px}
+#wall .stk{width:74px;height:74px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 4px #fff,0 0 0 7px #ffd85a,0 6px 12px rgba(0,0,0,.18);position:relative}
+#wall .stk img{width:100%;height:100%;object-fit:cover}
+#wall .empty{font-size:22px;color:#a08c6c;font-weight:700}
+
+/* ---------- game ---------- */
+#game{flex-direction:column;background:radial-gradient(1000px 400px at 50% -10%,#fffaf0,#efe6d6)}
+#top{height:88px;display:flex;align-items:center;gap:12px;padding:8px 14px;flex:none}
+#strip{flex:1;display:flex;gap:14px;justify-content:center;align-items:center;min-width:0;position:relative}
+.pill{width:60px;height:60px;border-radius:50%;background:#fff;font-size:30px;display:flex;align-items:center;justify-content:center;opacity:.55;position:relative;transition:all .4s;flex:none;box-shadow:0 4px 10px rgba(90,70,40,.12)}
+.pill+.pill::before{content:"";position:absolute;right:100%;width:14px;height:5px;background:#e3d6bf;border-radius:3px}
+.pill.now{opacity:1;box-shadow:0 0 0 5px #ffd23f,0 6px 16px rgba(255,190,40,.5);transform:scale(1.15)}
+.pill.done{opacity:1;background:linear-gradient(#e9f8e2,#d3efc6)}
+.pill.done::after{content:"✓";position:absolute;right:-6px;bottom:-6px;width:26px;height:26px;border-radius:50%;background:#4cae4f;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff}
+#stageWrap{flex:1;min-height:0;position:relative;margin:0 14px;border-radius:30px;overflow:hidden;background:#e6dfd1;box-shadow:0 14px 30px rgba(70,50,20,.18),inset 0 0 0 1px rgba(255,255,255,.4)}
+#stage,#stage svg{width:100%;height:100%;display:block}
+#stage svg{overflow:visible}
+#ring{position:absolute;border:6px solid #ffd23f;border-radius:26px;pointer-events:none;display:none;box-shadow:0 0 0 3px rgba(255,255,255,.8),0 0 26px 8px rgba(255,210,63,.7),inset 0 0 18px rgba(255,220,90,.5);animation:pulse 1.8s ease-in-out infinite;transition:left .3s,top .3s,width .3s,height .3s}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+#hand{position:absolute;font-size:66px;pointer-events:none;display:none;animation:poke 1.1s ease-in-out infinite;filter:drop-shadow(0 4px 4px rgba(0,0,0,.3))}
+@keyframes poke{0%,100%{transform:translate(-30%,12px)}50%{transform:translate(-30%,-8px)}}
+.spark{position:absolute;pointer-events:none;font-size:38px;animation:spark 1.1s ease-out forwards}
+@keyframes spark{from{opacity:1;transform:translate(-50%,-50%) scale(.5)}to{opacity:0;transform:translate(-50%,-150%) scale(1.3)}}
+.ripple{position:absolute;width:20px;height:20px;border-radius:50%;border:4px solid #fff;pointer-events:none;animation:rip .7s ease-out forwards}
+@keyframes rip{from{opacity:.9;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-50%) scale(6)}}
+#bottom{height:150px;display:flex;align-items:center;gap:12px;padding:8px 18px;flex:none}
+#guide{width:136px;height:136px;flex:none;filter:drop-shadow(0 6px 6px rgba(0,0,0,.15))}
+#bubble{flex:1;min-height:106px;background:#fff;border-radius:30px;padding:12px 18px 12px 24px;font-size:33px;font-weight:900;line-height:1.35;display:flex;align-items:center;gap:14px;position:relative;box-shadow:0 10px 22px rgba(90,70,40,.12);color:#3f3a30}
+#bubble::before{content:"";position:absolute;left:-16px;top:40px;border:12px solid transparent;border-right:18px solid #fff;border-left:0}
+#say{flex:1}
+#again{width:74px;height:74px;border-radius:50%;background:linear-gradient(#fff6d6,#ffe59a);font-size:34px;flex:none;box-shadow:0 5px 10px rgba(200,150,30,.3)}
+.dbody{animation:breathe 3.2s ease-in-out infinite;transform-origin:70px 132px}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.015,1.035)}}
+.eye{animation:blink 5s infinite;transform-origin:95px 50px}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.hop{animation:hop .55s ease-in-out 2}
+@keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+
+/* ---------- done ---------- */
+#done{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(255,250,235,.75),rgba(240,230,210,.9));display:none;align-items:center;justify-content:center;z-index:5;overflow:hidden}
+#done.show{display:flex;animation:fade .6s}
+.conf{position:absolute;top:-30px;width:14px;height:22px;border-radius:3px;animation:fall linear forwards;opacity:.95}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.dcard{background:#fff;border-radius:40px;padding:28px 34px 24px;max-width:640px;width:90%;text-align:center;box-shadow:0 24px 50px rgba(90,70,40,.25);position:relative}
+.rays{position:absolute;left:50%;top:6px;width:360px;height:360px;margin-left:-180px;margin-top:-90px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,214,80,.35) 0 10deg,transparent 10deg 20deg);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%);animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{0%,100%{opacity:.6}50%{opacity:1}}
+.sticker{width:190px;height:190px;margin:-100px auto 0;border-radius:50%;overflow:hidden;position:relative;box-shadow:0 0 0 8px #fff,0 0 0 15px #ffd85a,0 14px 30px rgba(0,0,0,.25);animation:pop .8s cubic-bezier(.3,1.6,.5,1);background:#fff}
+.sticker img{width:100%;height:100%;object-fit:cover}
+.sticker::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);transform:translateX(-100%);animation:shine 2.6s 1s ease-in-out infinite}
+@keyframes shine{0%{transform:translateX(-100%)}40%,100%{transform:translateX(100%)}}
+.badge{position:absolute;left:50%;margin-left:52px;top:46px;width:64px;height:64px;border-radius:50%;background:#fff;font-size:36px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(0,0,0,.2)}
+@keyframes pop{from{transform:scale(.3)}to{transform:scale(1)}}
+.dcard>*:not(.rays):not(.badge){position:relative;z-index:1}
+.badge{z-index:2}
+.dtitle{font-size:40px;font-weight:900;color:#3f7d3a;margin:18px 0 10px}
+.dgood{font-size:28px;font-weight:800;line-height:1.45;background:linear-gradient(#f1f9ec,#e5f3dc);border-radius:24px;padding:12px 18px;display:flex;gap:12px;align-items:center;text-align:left;color:#3f3a30}
+.dgood b{font-size:44px}
+.dbtns{display:flex;gap:18px;justify-content:center;margin-top:20px}
+.dbtns button{width:132px;height:100px;border-radius:28px;background:linear-gradient(#fff8de,#ffe7a0);font-size:44px;box-shadow:0 8px 16px rgba(200,150,30,.25);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.dbtns button:active{transform:scale(.95)}
+.dbtns button span{font-size:20px;font-weight:900}
+.stars{font-size:40px;letter-spacing:6px;margin-top:12px}
+
+@media (orientation:portrait){
+  #bottom{height:180px} #bubble{font-size:34px} .pill{width:52px;height:52px;font-size:26px}
+}
+@media (max-width:700px){
+  #top{height:70px} .pill{width:40px;height:40px;font-size:20px} .round{width:56px;height:56px;font-size:28px}
+  #bottom{height:120px} #guide{width:96px;height:96px} #bubble{font-size:24px;min-height:84px} #again{width:56px;height:56px;font-size:26px}
+  .htitle{font-size:30px} .hbar svg{width:84px;height:84px} .card .nm{font-size:22px} .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+@media (max-height:500px){#top{height:60px} .pill{width:40px;height:40px;font-size:20px} .round{width:52px;height:52px;font-size:26px} #bottom{height:96px;padding:4px 12px} #guide{width:84px;height:84px} #bubble{font-size:24px;min-height:76px} #again{width:56px;height:56px;font-size:26px}}
+/* ---------- scene base ---------- */
+#scene *{transition:opacity .6s}
+#scene .m{transform-box:fill-box;transform-origin:center;transition:transform .9s cubic-bezier(.45,.05,.3,1),opacity .6s}
+#scene .drops{opacity:0}
+#scene .drops.on{opacity:1}
+#scene .drops.on circle,#scene .drops.on ellipse{animation:drip .7s linear infinite}
+@keyframes drip{from{transform:translateY(-20px);opacity:0}30%{opacity:1}to{transform:translateY(30px);opacity:0}}
+#scene .flowl{stroke-dasharray:12 20;animation:flow .5s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-32}}
+#scene .spin{transform-box:fill-box;transform-origin:center;animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#scene .gh{fill:rgba(255,255,255,.35);stroke:#fff;stroke-width:4;stroke-dasharray:12 9}
+</style>
+<style id="sceneCss"></style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <linearGradient id="gWall" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="470"><stop offset="0" stop-color="#f8f3ea"/><stop offset="1" stop-color="#e8dfcd"/></linearGradient>
+ <linearGradient id="gWallB" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="620"><stop offset="0" stop-color="#eaf3f5"/><stop offset="1" stop-color="#d3e3e7"/></linearGradient>
+ <linearGradient id="gFloorShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".5" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>
+ <pattern id="pWood" width="240" height="44" patternUnits="userSpaceOnUse">
+  <rect width="240" height="44" fill="#c99a66"/><rect width="150" height="21" fill="#cfa06c"/><rect x="150" width="90" height="21" fill="#c3925d"/>
+  <rect y="22" width="70" height="22" fill="#c5955f"/><rect x="70" y="22" width="170" height="22" fill="#d2a672"/>
+  <path d="M0 21.5H240M0 43.5H240M150 0V21M70 22V44" stroke="#a97b4a" stroke-width="1.3"/>
+  <path d="M10 8q40-3 80 1M160 12q30 2 70-1M90 33q50-3 120 2M5 30q20 2 50-1" stroke="#b5864f" stroke-width="1" fill="none" opacity=".7"/>
+ </pattern>
+ <pattern id="pTile" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#d6dcda"/><rect x="1.5" y="1.5" width="57" height="57" rx="3" fill="#f9fbfa"/><rect x="3" y="3" width="54" height="18" rx="3" fill="#fff" opacity=".8"/></pattern>
+ <pattern id="pTileB" width="56" height="56" patternUnits="userSpaceOnUse"><rect width="56" height="56" fill="#b7cbd2"/><rect x="1.5" y="1.5" width="53" height="53" rx="3" fill="#e3eef1"/><rect x="3" y="3" width="50" height="16" rx="3" fill="#f2f8f9"/></pattern>
+ <pattern id="pQuilt" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="50" height="50" fill="#efe7f4"/><path d="M0 25L25 0L50 25L25 50Z" stroke="#dacbe6" stroke-width="2" stroke-dasharray="5 4" fill="none"/></pattern>
+ <pattern id="pStripe" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#1d3557"/><rect width="40" height="20" fill="#e63946"/></pattern>
+ <pattern id="pDenim" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#3c6ea6"/><path d="M0 8L8 0" stroke="#4d80b8" stroke-width="2"/></pattern>
+ <pattern id="pWeave" width="18" height="14" patternUnits="userSpaceOnUse"><rect width="18" height="14" fill="none"/><path d="M0 7H18M9 0V7M0 7V14M18 7V14" stroke="#000" stroke-opacity=".13" stroke-width="2"/></pattern>
+ <pattern id="pStar" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#9cc3e8"/><circle cx="15" cy="15" r="4" fill="#fff6c7"/><circle cx="45" cy="42" r="3" fill="#fff6c7"/></pattern>
+ <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d8f3"/><stop offset="1" stop-color="#e6f5fb"/></linearGradient>
+ <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".42" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="gMetal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa5ad"/><stop offset=".35" stop-color="#f5f8fa"/><stop offset=".6" stop-color="#c3ccd2"/><stop offset="1" stop-color="#8c979f"/></linearGradient>
+ <linearGradient id="gMetalV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f5f7"/><stop offset="1" stop-color="#a3aeb5"/></linearGradient>
+ <linearGradient id="gShine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="gShade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+ <linearGradient id="gSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+ <radialGradient id="gShd"><stop offset="0" stop-color="#000" stop-opacity=".45"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+ <linearGradient id="gWood" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c8955f"/><stop offset=".6" stop-color="#ad7743"/><stop offset="1" stop-color="#93613a"/></linearGradient>
+ <linearGradient id="gCounter" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece8e2"/><stop offset="1" stop-color="#d8d2c8"/></linearGradient>
+ <linearGradient id="gSink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e7a82"/><stop offset="1" stop-color="#b7c0c5"/></linearGradient>
+ <linearGradient id="gWater" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fcdf2" stop-opacity=".75"/><stop offset=".45" stop-color="#e8f7ff" stop-opacity=".95"/><stop offset="1" stop-color="#7cc0ea" stop-opacity=".75"/></linearGradient>
+ <radialGradient id="gPlate" cx=".5" cy=".45"><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#9aa8b2" stop-opacity=".45"/></radialGradient>
+ <radialGradient id="gBub" cx=".35" cy=".3"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#e9f5ff" stop-opacity=".4"/><stop offset="1" stop-color="#b9d8f0" stop-opacity=".7"/></radialGradient>
+ <radialGradient id="gGlassDark" cx=".4" cy=".35"><stop offset="0" stop-color="#6c8ca4"/><stop offset="1" stop-color="#1f3546"/></radialGradient>
+ <linearGradient id="gTerra" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#df8459"/><stop offset=".6" stop-color="#c3603a"/><stop offset="1" stop-color="#a44c2b"/></linearGradient>
+ <linearGradient id="gCan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cbf8c"/><stop offset="1" stop-color="#2d7a52"/></linearGradient>
+ <linearGradient id="gSun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient>
+ <linearGradient id="gMirror" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6eff3"/><stop offset=".5" stop-color="#c3d3db"/><stop offset="1" stop-color="#e9f1f4"/></linearGradient>
+ <linearGradient id="gCeram" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe5e8"/></linearGradient>
+ <radialGradient id="gSkin" cx=".45" cy=".4"><stop offset="0" stop-color="#f8d7bb"/><stop offset="1" stop-color="#e5ac86"/></radialGradient>
+ <linearGradient id="gBag" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6f7f9"/><stop offset="1" stop-color="#c9cfd6"/></linearGradient>
+ <linearGradient id="gGreenBin" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#46a564"/><stop offset="1" stop-color="#2a6f40"/></linearGradient>
+ <linearGradient id="gFold" x1="0" y1="0" x2=".18" y2="0" spreadMethod="repeat"><stop offset="0" stop-color="#000" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".12"/></linearGradient>
+<pattern id="pWallp" width="28" height="28" patternUnits="userSpaceOnUse"><rect x="13" width="2" height="28" fill="#b49a74" opacity=".07"/><circle cx="0" cy="14" r="1.6" fill="#b49a74" opacity=".12"/><circle cx="28" cy="14" r="1.6" fill="#b49a74" opacity=".12"/></pattern>
+ <linearGradient id="gFloorGloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <radialGradient id="gGlow"><stop offset="0" stop-color="#fffbe9" stop-opacity=".75"/><stop offset="1" stop-color="#fffbe9" stop-opacity="0"/></radialGradient>
+ <radialGradient id="gLight" gradientUnits="userSpaceOnUse" cx="420" cy="-60" r="980"><stop offset="0" stop-color="#fff6dc" stop-opacity=".38"/><stop offset=".55" stop-color="#fff6dc" stop-opacity=".08"/><stop offset="1" stop-color="#fff6dc" stop-opacity="0"/></radialGradient>
+ <radialGradient id="gVig" gradientUnits="userSpaceOnUse" cx="500" cy="320" r="820"><stop offset=".55" stop-color="#3a2410" stop-opacity="0"/><stop offset="1" stop-color="#3a2410" stop-opacity=".32"/></radialGradient>
+ <filter id="fDrop" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#3a2a1a" flood-opacity=".26"/></filter>
+ <radialGradient id="dgB" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#a8e69a"/><stop offset=".55" stop-color="#62c065"/><stop offset="1" stop-color="#3b9446"/></radialGradient>
+ <radialGradient id="dgH" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b4eca5"/><stop offset=".55" stop-color="#68c46a"/><stop offset="1" stop-color="#3f984a"/></radialGradient>
+ <radialGradient id="dgW" cx=".5" cy=".35"><stop offset="0" stop-color="#fffdf0"/><stop offset="1" stop-color="#e3f0c4"/></radialGradient>
+ <linearGradient id="dgP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd98a"/><stop offset="1" stop-color="#f29a3e"/></linearGradient>
+ <pattern id="pNoise" width="200" height="200" patternUnits="userSpaceOnUse"><image id="noiseImg" width="200" height="200" href=""/></pattern>
+</defs></svg>
+
+<!-- HOME -->
+<div id="home" class="screen show">
+  <div class="hbar">
+    <svg viewBox="0 0 140 140" id="homeDino"></svg>
+    <div style="flex:1"><div class="htitle">恐龙小帮手</div><div class="hsub">我会自己做！</div></div>
+    <button class="round" id="sndBtn" aria-label="声音">🔊</button>
+  </div>
+  <div class="sec">📅 我的一天 <small>按顺序，一件一件做</small></div>
+  <div id="days"></div>
+  <div id="lists"></div>
+  <div class="sec">🏅 我的贴纸 <small id="tot"></small></div>
+  <div id="wall"></div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div id="top">
+    <button class="round" id="homeBtn" aria-label="回家">🏠</button>
+    <div id="strip"></div>
+    <div id="per"></div>
+  </div>
+  <div id="stageWrap"><div id="stage"></div><div id="ring"></div><div id="hand">👆</div></div>
+  <div id="bottom">
+    <svg viewBox="0 0 140 140" id="guide"></svg>
+    <div id="bubble"><div id="say"></div><button id="again" aria-label="再听一次">🔈</button></div>
+  </div>
+  <div id="done"><div class="dcard">
+    <div class="rays"></div><div class="sticker"><img id="dImg" alt=""></div><div class="badge" id="dIc">⭐</div>
+    <div class="dtitle" id="dTitle"></div>
+    <div class="dgood"><b>👍</b><span id="dGood"></span></div>
+    <div class="stars" id="dStars"></div>
+    <div class="dbtns">
+      <button id="bAgain">🔁<span>再做一次</span></button>
+      <button id="bNext">➡️<span>下一个</span></button>
+      <button id="bHome">🏠<span>回家</span></button>
+    </div>
+  </div></div>
+</div>
+<script>
+/* ================= helpers for drawing ================= */
+function shade(hex,f){const n=parseInt(hex.slice(1),16);const c=v=>Math.max(0,Math.min(255,Math.round(f>1?v+(255-v)*(f-1):v*f)));
+  return '#'+((1<<24)|(c(n>>16)<<16)|(c(n>>8&255)<<8)|c(n&255)).toString(16).slice(1)}
+const sh=(cx,cy,rx,ry,o=.35)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#gShd)" opacity="${o}"/>`;
+function room(fy=430,wall='url(#gWall)'){return `<rect x="-1500" y="-1500" width="4000" height="${fy+1500}" fill="${wall}"/><rect x="-1500" y="-1500" width="4000" height="${fy+1500}" fill="url(#pWallp)"/>
+ <rect x="-1500" y="${fy}" width="4000" height="2000" fill="url(#pWood)"/><rect x="-1500" y="${fy}" width="4000" height="${620-fy}" fill="url(#gFloorShade)"/><rect x="-1500" y="${fy}" width="4000" height="${(620-fy)*.7}" fill="url(#gFloorGloss)"/>
+ <rect x="-1500" y="${fy-20}" width="4000" height="21" fill="#fcfbf7"/><rect x="-1500" y="${fy-20}" width="4000" height="3" fill="#000" opacity=".07"/><rect x="-1500" y="${fy}" width="4000" height="4" fill="#000" opacity=".14"/><rect x="-1500" y="${fy+4}" width="4000" height="10" fill="#000" opacity=".05"/>`}
+function rug(cx,cy,rx,ry,c1='#e9c7a9',c2='#c98f6b'){return `<ellipse cx="${cx}" cy="${cy+4}" rx="${rx+4}" ry="${ry+3}" fill="#000" opacity=".12"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${c2}"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.92}" ry="${ry*.86}" fill="${c1}"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.8}" ry="${ry*.7}" fill="none" stroke="${c2}" stroke-width="3" stroke-dasharray="10 7"/><ellipse cx="${cx}" cy="${cy}" rx="${rx*.5}" ry="${ry*.42}" fill="${c2}" opacity=".35"/><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#pNoise)" opacity=".7"/>`}
+function frame(x,y,w,h,art='hill'){const ix=x+10,iy=y+10,iw=w-20,ih=h-20;
+ const a=art=='dino'?`<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="#fff4dc"/><ellipse cx="${ix+iw*.45}" cy="${iy+ih*.65}" rx="${iw*.28}" ry="${ih*.2}" fill="#7cc576"/><circle cx="${ix+iw*.72}" cy="${iy+ih*.45}" r="${ih*.13}" fill="#7cc576"/><circle cx="${ix+iw*.75}" cy="${iy+ih*.42}" r="2" fill="#222"/><path d="M${ix+iw*.2},${iy+ih*.6}l-${iw*.12},${ih*.08}" stroke="#7cc576" stroke-width="6" stroke-linecap="round"/>`
+ :art=='sun'?`<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="#fdf0d5"/><circle cx="${ix+iw*.5}" cy="${iy+ih*.5}" r="${ih*.22}" fill="#f4a261"/>${[0,1,2,3,4,5,6,7].map(k=>{const t=k*Math.PI/4;return `<path d="M${(ix+iw*.5+Math.cos(t)*ih*.3).toFixed(1)},${(iy+ih*.5+Math.sin(t)*ih*.3).toFixed(1)}L${(ix+iw*.5+Math.cos(t)*ih*.4).toFixed(1)},${(iy+ih*.5+Math.sin(t)*ih*.4).toFixed(1)}" stroke="#f4a261" stroke-width="4" stroke-linecap="round"/>`}).join('')}`
+ :`<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="#cfe8f3"/><path d="M${ix},${iy+ih*.7}Q${ix+iw*.3},${iy+ih*.4} ${ix+iw*.55},${iy+ih*.62}T${ix+iw},${iy+ih*.55}V${iy+ih}H${ix}Z" fill="#8cc084"/><path d="M${ix},${iy+ih*.85}Q${ix+iw*.5},${iy+ih*.7} ${ix+iw},${iy+ih*.82}V${iy+ih}H${ix}Z" fill="#6fa85e"/><circle cx="${ix+iw*.78}" cy="${iy+ih*.25}" r="${ih*.1}" fill="#ffd166"/>`;
+ return `<rect x="${x+3}" y="${y+6}" width="${w}" height="${h}" rx="4" fill="#000" opacity=".12"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="url(#gWood)"/><rect x="${x+5}" y="${y+5}" width="${w-10}" height="${h-10}" fill="#fbf8f1"/>${a}<rect x="${ix}" y="${iy}" width="${iw}" height="${ih}" fill="url(#gGlass)"/>`}
+function clock(x,y,r){return `<circle cx="${x+2}" cy="${y+5}" r="${r}" fill="#000" opacity=".12"/><circle cx="${x}" cy="${y}" r="${r}" fill="#f4a261"/><circle cx="${x}" cy="${y}" r="${r*.84}" fill="#fffdf6"/>${[0,1,2,3,4,5,6,7,8,9,10,11].map(k=>{const t=k*Math.PI/6;return `<circle cx="${(x+Math.cos(t)*r*.7).toFixed(1)}" cy="${(y+Math.sin(t)*r*.7).toFixed(1)}" r="${k%3?1.6:3}" fill="#5b4a3a"/>`}).join('')}<path d="M${x},${y}V${y-r*.5}M${x},${y}L${x+r*.35},${y+r*.15}" stroke="#3d3229" stroke-width="4" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="4" fill="#e63946"/><circle cx="${x}" cy="${y}" r="${r*.84}" fill="url(#gGlass)"/>`}
+function win(x,y,w,h,curt='#e9b7a0'){return `<g>
+ <rect x="${x-14}" y="${y-14}" width="${w+28}" height="${h+28}" rx="6" fill="#fdfcf9" stroke="#e0d9cb" stroke-width="2"/>
+ <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#gSky)"/>
+ <ellipse cx="${x+w*.3}" cy="${y+h*.28}" rx="${w*.15}" ry="${h*.06}" fill="#fff" opacity=".9"/><ellipse cx="${x+w*.38}" cy="${y+h*.24}" rx="${w*.09}" ry="${h*.07}" fill="#fff" opacity=".9"/>
+ <ellipse cx="${x+w*.75}" cy="${y+h*.4}" rx="${w*.1}" ry="${h*.04}" fill="#fff" opacity=".8"/>
+ <path d="M${x} ${y+h*.78}Q${x+w*.25} ${y+h*.6} ${x+w*.5} ${y+h*.73}T${x+w} ${y+h*.68}V${y+h}H${x}Z" fill="#9cc98a"/>
+ <circle cx="${x+w*.8}" cy="${y+h*.66}" r="${h*.12}" fill="#6fa85e"/><rect x="${x+w*.8-3}" y="${y+h*.7}" width="6" height="${h*.15}" fill="#7a5a3a"/>
+ <path d="M${x} ${y+h*.88}Q${x+w*.4} ${y+h*.78} ${x+w} ${y+h*.86}V${y+h}H${x}Z" fill="#82b673"/>
+ <rect x="${x+w/2-4}" y="${y}" width="8" height="${h}" fill="#fdfcf9"/>
+ <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#gGlass)"/>
+ <rect x="${x-26}" y="${y+h+12}" width="${w+52}" height="12" rx="3" fill="#f1ece2"/>
+ ${curt?`<rect x="${x-50}" y="${y-30}" width="56" height="${h+70}" rx="8" fill="${curt}"/><rect x="${x-50}" y="${y-30}" width="56" height="${h+70}" rx="8" fill="url(#gFold)"/>
+ <rect x="${x+w-6}" y="${y-30}" width="56" height="${h+70}" rx="8" fill="${curt}"/><rect x="${x+w-6}" y="${y-30}" width="56" height="${h+70}" rx="8" fill="url(#gFold)"/>
+ <rect x="${x-62}" y="${y-38}" width="${w+124}" height="10" rx="5" fill="#b8a48a"/>`:''}
+</g>`}
+const bubbles=(arr,cls='')=>arr.map(([x,y,r])=>`<circle class="${cls}" cx="${x}" cy="${y}" r="${r}" fill="url(#gBub)" stroke="#fff" stroke-opacity=".9" stroke-width="1.5"/>`).join('');
+const star=(x,y,r,c='#ffe066')=>{let p='';for(let i=0;i<10;i++){const a=Math.PI/5*i-Math.PI/2,rr=i%2?r*.45:r;p+=(i?'L':'M')+(x+rr*Math.cos(a)).toFixed(1)+','+(y+rr*Math.sin(a)).toFixed(1)}return `<path d="${p}Z" fill="${c}"/>`};
+const sparkles=(id,pts)=>`<g id="${id}" opacity="0">${pts.map(([x,y,r])=>star(x,y,r||14,'#fff6b0')).join('')}</g>`;
+const drops=(id,x,y,w=40)=>`<g id="${id}" class="drops">${[0,1,2,3].map(i=>`<ellipse cx="${x-w/2+i*w/3}" cy="${y+(i%2)*10}" rx="4" ry="7" fill="#7cc4ee" style="animation-delay:${i*.17}s"/>`).join('')}</g>`;
+/* faucet used by bathroom scenes: spout end at (500,192) */
+function bathFaucet(){return `<g id="tap">
+  <ellipse cx="440" cy="304" rx="26" ry="7" fill="url(#gMetal)"/>
+  <path d="M440,302V205Q440,162 474,162Q500,162 500,190" stroke="url(#gMetal)" stroke-width="18" fill="none" stroke-linecap="round"/>
+  <path d="M434,300V206" stroke="#fff" stroke-opacity=".6" stroke-width="3"/>
+  <g id="lever" class="m" style="transform-origin:50% 100%"><rect x="398" y="226" width="34" height="9" rx="4.5" fill="url(#gMetalV)"/><circle cx="430" cy="232" r="8" fill="url(#gMetal)"/></g>
+ </g>
+ <g id="water"><rect x="493" y="194" width="14" height="250" fill="url(#gWater)"/><line class="flowl" x1="500" y1="196" x2="500" y2="444" stroke="#fff" stroke-width="3" opacity=".8"/></g>`}
+function bathroom(mirror=''){return `<rect x="-1500" y="-1500" width="4000" height="2120" fill="url(#pTileB)"/><rect x="-1500" y="620" width="4000" height="1500" fill="url(#pTile)"/>
+ <rect x="292" y="22" width="416" height="226" rx="22" fill="#cdb79a"/><rect x="302" y="32" width="396" height="206" rx="16" fill="url(#gMirror)"/>
+ <path d="M330 220L420 40M360 225L450 42" stroke="#fff" stroke-width="10" opacity=".35"/>
+ <g clip-path="url(#mclip)">${mirror}</g>
+ <rect x="150" y="300" width="700" height="36" rx="6" fill="url(#gCeram)"/>
+ <ellipse cx="500" cy="318" rx="170" ry="16" fill="#cfd8dc"/><ellipse cx="500" cy="320" rx="150" ry="11" fill="#b0bcc2"/>
+ <rect x="170" y="336" width="660" height="284" fill="#d9c4a5"/><rect x="170" y="336" width="660" height="284" fill="url(#gShade)"/>
+ <rect x="190" y="356" width="300" height="250" rx="8" fill="#e3d0b2"/><rect x="510" y="356" width="300" height="250" rx="8" fill="#e3d0b2"/>
+ <rect x="455" y="420" width="10" height="60" rx="5" fill="url(#gMetal)"/><rect x="535" y="420" width="10" height="60" rx="5" fill="url(#gMetal)"/>`}
+function towel(x=70,y=170,c='#8fcfb0'){return `<circle cx="${x+50}" cy="${y-12}" r="24" fill="none" stroke="url(#gMetal)" stroke-width="7"/><rect x="${x+42}" y="${y-48}" width="16" height="14" rx="4" fill="url(#gMetal)"/>
+ <g id="towel" class="m"><rect x="${x}" y="${y}" width="100" height="190" rx="12" fill="${c}"/><rect x="${x}" y="${y}" width="100" height="190" rx="12" fill="url(#gFold)"/>
+ <rect x="${x}" y="${y+140}" width="100" height="12" fill="#fff" opacity=".7"/><rect x="${x}" y="${y}" width="100" height="36" rx="12" fill="${shade(c,.9)}"/></g>`}
+function hand(){const f=[52,64,60,46];let s='';
+ f.forEach((h,i)=>{const x=-35+i*17.5;s+=`<rect x="${x}" y="${-28-h}" width="16" height="${h+14}" rx="8" fill="url(#gSkin)"/><ellipse cx="${x+8}" cy="${-22-h}" rx="5" ry="6" fill="#fbe7dc" opacity=".8"/>`});
+ return `<rect x="-27" y="10" width="54" height="44" fill="#e9b28d"/>${s}
+ <path d="M-38,-32Q-42,22 -27,44L27,44Q40,22 38,-32Z" fill="url(#gSkin)"/>
+ <path d="M30,-2Q54,-16 62,-46Q68,-58 59,-62Q50,-63 46,-50Q40,-30 26,-24Z" fill="url(#gSkin)"/>
+ <path d="M-20,8Q0,16 20,8" stroke="#d99a76" stroke-width="2" fill="none"/>
+ <path d="M-34,50L-38,240L38,240L34,50Z" fill="#6f9ad0"/><rect x="-36" y="46" width="72" height="22" rx="6" fill="#5884bd"/>`}
+
+/* ================= dino guide ================= */
+const DINO=`
+ <ellipse cx="70" cy="134" rx="44" ry="6" fill="#000" opacity=".14"/><g class="dbody">
+ <path d="M36,102Q10,114 2,96Q8,92 16,96Q26,98 38,88Z" fill="url(#dgB)"/>
+ <rect x="42" y="112" width="19" height="21" rx="8" fill="#4fa557"/><rect x="69" y="112" width="19" height="21" rx="8" fill="#4fa557"/>
+ <ellipse cx="51" cy="131" rx="11" ry="4" fill="#3f8f47"/><ellipse cx="78" cy="131" rx="11" ry="4" fill="#3f8f47"/>
+ <path d="M28,82Q30,70 36,72Q38,62 46,66Q50,56 58,62Q63,54 68,62" fill="url(#dgP)" stroke="#e8893a" stroke-width="1.5"/>
+ <ellipse cx="62" cy="98" rx="35" ry="30" fill="url(#dgB)"/><ellipse cx="73" cy="104" rx="20" ry="21" fill="url(#dgW)"/>
+ <path d="M64,92q9,3 18,0M64,102q9,3 18,0M65,112q8,3 16,0" stroke="#d6e4b0" stroke-width="2" fill="none"/>
+ <circle cx="40" cy="92" r="4" fill="#4aa451" opacity=".6"/><circle cx="46" cy="104" r="3" fill="#4aa451" opacity=".6"/><circle cx="36" cy="106" r="2.5" fill="#4aa451" opacity=".6"/>
+ <ellipse cx="86" cy="55" rx="36" ry="30" fill="url(#dgH)"/><ellipse cx="78" cy="40" rx="18" ry="8" fill="#fff" opacity=".22"/>
+ <circle cx="64" cy="48" r="3.5" fill="#4aa451" opacity=".55"/><circle cx="70" cy="38" r="2.5" fill="#4aa451" opacity=".55"/>
+ <g class="eye"><ellipse cx="95" cy="49" rx="9" ry="10" fill="#fff"/><circle cx="97" cy="50" r="6.5" fill="#5a3a22"/><circle cx="97.5" cy="50.5" r="4" fill="#1d1612"/><circle cx="100" cy="47" r="2.2" fill="#fff"/><circle cx="95" cy="53" r="1.1" fill="#fff"/></g>
+ <circle cx="114" cy="56" r="1.8" fill="#2f6a35"/><circle cx="118" cy="53" r="1.8" fill="#2f6a35"/>
+ <ellipse cx="104" cy="66" rx="7" ry="4.5" fill="#ff9e9e" opacity=".55"/><path d="M93,68Q104,76 116,66" stroke="#2f6a35" stroke-width="3" fill="none" stroke-linecap="round"/>
+ <path d="M84,100q11,5 16,-5" stroke="#4fa557" stroke-width="8" fill="none" stroke-linecap="round"/><circle cx="100" cy="95" r="4" fill="#4fa557"/></g>`;
+
+/* ================= sound & voice ================= */
+let SND=localStorage.getItem('dh_snd')!=='0', AC=null, VOICE=null;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+function tone(f,t0,d,v=.08,type='sine'){const a=ac();if(!a||!SND)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(0,a.currentTime+t0);g.gain.linearRampToValueAtTime(v,a.currentTime+t0+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d);
+ o.connect(g);g.connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.05)}
+const ding=()=>{tone(1046,0,.35);tone(1568,.05,.3,.04)};
+const chime=()=>{[784,988,1175,1568].forEach((f,i)=>tone(f,i*.11,.5,.06,'triangle'))};
+const boop=()=>tone(392,0,.3,.05);
+const fanfare=()=>{[523,659,784,1046,784,1046].forEach((f,i)=>tone(f,i*.14,.6,.06,'triangle'))};
+function pickVoice(){const vs=speechSynthesis.getVoices();VOICE=vs.find(v=>/zh[-_]CN/i.test(v.lang)&&/female|婷|Tingting|Xiaoxiao|Yaoyao|Google/i.test(v.name))||vs.find(v=>/zh[-_]CN/i.test(v.lang))||vs.find(v=>/^zh/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t,cancel=true){if(!('speechSynthesis' in window))return;if(cancel)speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(t.replace(/[🦖-🧿]/gu,''));u.lang='zh-CN';if(VOICE)u.voice=VOICE;u.rate=.82;u.pitch=1.15;speechSynthesis.speak(u)}
+
+/* ================= look & thumbnails ================= */
+const POST=`<g pointer-events="none"><rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#gLight)"/><rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#pNoise)" opacity=".45"/><rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#gVig)"/></g>`;
+(function makeNoise(){try{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d'),d=x.createImageData(200,200);
+ for(let i=0;i<d.data.length;i+=4){const v=Math.random()<.5?0:255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()*22}
+ x.putImageData(d,0,0);const u=c.toDataURL();const im=document.getElementById('noiseImg');im.setAttribute('href',u);im.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',u)}catch(e){}})();
+const TINT={am:['#ffd59a',.12],pm:['#fff',0],eve:['#ff8c42',.13],night:['#1a2a66',.2]};
+function tintRect(){const t=PER>=0?TINT[DAY[PER].id]:null;return t&&t[1]?`<rect x="-1500" y="-1500" width="4000" height="4000" fill="${t[0]}" opacity="${t[1]}" pointer-events="none"/>`:''}
+const DAY=[
+ {id:'am',name:'早上',sub:'起床到出门',ico:'🌅',col:'linear-gradient(135deg,#ffcf6e,#f59e42)',list:['wake','toilet','hands','teeth','face','hair','dress','bed','eat','out']},
+ {id:'pm',name:'放学回家',sub:'回家以后',ico:'🏡',col:'linear-gradient(135deg,#8fd3a0,#4fae6a)',list:['home','hands','toys','plant','fold','nose']},
+ {id:'eve',name:'吃晚饭',sub:'吃饭前后',ico:'🍽️',col:'linear-gradient(135deg,#ffa27a,#e2683c)',list:['table','hands','eat','wipe','dish','sweep','trash']},
+ {id:'night',name:'睡觉前',sub:'洗澡到睡觉',ico:'🌙',col:'linear-gradient(135deg,#7f8fe0,#4a55a8)',list:['bag','sort','bath','teeth','toilet','sleep']}];
+function today(){const d=new Date().toDateString();let t={};try{t=JSON.parse(localStorage.getItem('dh_today')||'{}')}catch(e){}if(t.d!==d)t={d,s:{}};return t}
+function markToday(pi,k){const t=today();t.s[pi+'-'+k]=1;localStorage.setItem('dh_today',JSON.stringify(t))}
+const BASECSS='.drops{opacity:0}.gh{fill:rgba(255,255,255,.35);stroke:#fff;stroke-width:4;stroke-dasharray:12 9}.m{transform-box:fill-box;transform-origin:center}';
+function svgURL(inner,css){const defs=document.querySelector('svg defs').innerHTML.replace(/<pattern id="pNoise"[\s\S]*?<\/pattern>/,'');
+ const m=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="70 30 860 560" width="430" height="280"><defs>${defs}<clipPath id="mclip"><rect x="302" y="32" width="396" height="206" rx="16"/></clipPath></defs><style>${BASECSS}${css||''}</style><g id="scene" class="${inner.cls||''}">${inner.body}<rect x="-100" y="-100" width="1200" height="900" fill="url(#gLight)"/><rect x="-100" y="-100" width="1200" height="900" fill="url(#gVig)"/></g></svg>`;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(m)}
+let THUMB=[];
+function makeThumbs(){THUMB=CH.map(c=>svgURL({body:c.svg()},(c.css||'').replace(/#scene /g,'#scene ')))}
+function snapScene(){const cls=svg.getAttribute('class')||'';const body=[...svg.children].filter(e=>e.tagName!=='defs').map(e=>e.outerHTML).join('');
+ return svgURL({body,cls},CUR.css)}
+/* ================= engine ================= */
+const $=id=>document.getElementById(id);
+const PRAISE=['真棒！','做得好！','好极了！','对啦！','你真能干！'];
+let PER=-1,KI=-1,CUR=null,ci=0,step=-1,pend=[],lock=true,timers=[],idle=0,svg=null,lastSpeak=0;
+const S={
+ el:id=>svg.querySelector('#'+id),
+ mv(id,dx=0,dy=0,r=0,s=1,dur){const e=S.el(id);if(!e)return;e.style.transitionDuration=dur==null?'':dur+'s';e.style.transform=`translate(${dx}px,${dy}px) rotate(${r}deg) scale(${s})`},
+ add:c=>svg.classList.add(c), rm:c=>svg.classList.remove(c),
+ later(ms,fn){timers.push(setTimeout(fn,ms))},
+ flash(id,ms=1500){const e=S.el(id);if(!e)return;e.classList.add('on');S.later(ms,()=>e.classList.remove('on'))},
+ op(id,v){const e=S.el(id);if(e)e.style.opacity=v}
+};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id))}
+function clearTimers(){timers.forEach(clearTimeout);timers=[]}
+
+function startChore(i,pi=-1,k=-1){
+ clearTimers();ci=i;CUR=CH[i];PER=pi;KI=k;
+ $('stage').innerHTML=`<svg id="scene" viewBox="0 0 1000 620" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="mclip"><rect x="302" y="32" width="396" height="206" rx="16"/></clipPath></defs>${CUR.svg()}</svg>`;
+ svg=$('scene');svg.insertAdjacentHTML('beforeend',POST+tintRect());svg.querySelectorAll('.m').forEach(e=>e.setAttribute('filter','url(#fDrop)'));$('sceneCss').textContent=CUR.css||'';
+ $('stageWrap').style.background=CUR.bg||'#e6dfd1';
+ if(CUR.init)CUR.init(S);
+ $('done').classList.remove('show');
+ $('per').textContent=PER>=0?`${DAY[PER].ico} ${KI+1}/${DAY[PER].list.length}`:'';
+ $('strip').innerHTML=CUR.steps.map(s=>`<div class="pill">${s.ico}</div>`).join('');
+ step=-1;pend=[];lock=true;show('game');
+ setText(CUR.intro||('我们来'+CUR.name+'！'));speak(CUR.intro||('我们来'+CUR.name+'！'));
+ S.later(1900,nextStep);
+}
+function setText(t){$('say').textContent=t}
+function nextStep(){
+ step++;if(step>=CUR.steps.length)return finish();
+ const st=CUR.steps[step];svg.classList.add('at'+step);
+ pend=st.t.map(x=>{const [id,n]=x.split(':');return {id,n:+n||1,c:0}});
+ [...$('strip').children].forEach((p,k)=>{p.className='pill'+(k<step?' done':k===step?' now':'')});
+ if(st.start)st.start(S);
+ setText(st.say);speak(st.say,false);lastSpeak=Date.now();idle=Date.now();lock=false;hideHand();
+}
+function stepDone(){
+ const st=CUR.steps[step];lock=true;svg.classList.add('d'+step);hideHand();$('ring').style.display='none';
+ chime();guideHop();speak(PRAISE[Math.random()*PRAISE.length|0]);
+ [...$('strip').children][step].className='pill done';
+ S.later(st.wait||1900,nextStep);
+}
+function finish(){
+ lock=true;pend=[];fanfare();guideHop();
+ const n=(+localStorage.getItem('dh_'+CUR.id)||0)+1;localStorage.setItem('dh_'+CUR.id,n);
+ let snap='';try{snap=snapScene();localStorage.setItem('dh_img_'+CUR.id,snap)}catch(e){}
+ $('dImg').src=snap||THUMB[ci];$('dIc').textContent=CUR.ico;$('dTitle').textContent='你学会'+CUR.name+'啦！';$('dGood').textContent=CUR.good;
+ $('dStars').textContent='⭐'.repeat(Math.min(n,10));
+ let say='太棒了！你学会'+CUR.name+'啦！'+CUR.good;$('bNext').style.display='';
+ if(PER>=0){markToday(PER,KI);const L=DAY[PER].list;
+  if(KI+1<L.length){const nx=CH[byId(L[KI+1])];$('bNext').querySelector('span').textContent='下一件：'+nx.name;say+='下一件事，'+nx.name+'。'}
+  else{$('dTitle').textContent=DAY[PER].name+'的事，全部做完啦！';$('dIc').textContent=DAY[PER].ico;$('dGood').textContent='你自己做好了 '+L.length+' 件事，真了不起！';$('bNext').style.display='none';say='太棒了！'+DAY[PER].name+'的事情，你全部自己做完啦！真了不起！'}}
+ else{$('bNext').querySelector('span').textContent='下一个';say+='在家里，也自己试一试吧！'}
+ S.later(2600,()=>{$('done').classList.add('show');confetti();speak(say)});
+}
+function confetti(){const d=$('done');d.querySelectorAll('.conf').forEach(e=>e.remove());const C=['#ffd23f','#ef476f','#06d6a0','#118ab2','#f4a261','#9b5de5','#8cc084'];
+ for(let i=0;i<46;i++){const e=document.createElement('div');e.className='conf';e.style.left=Math.random()*100+'%';e.style.background=C[i%C.length];
+  e.style.animationDuration=(3.5+Math.random()*3)+'s';e.style.animationDelay=(Math.random()*1.5)+'s';e.style.transform=`rotate(${Math.random()*180}deg)`;if(i%3==0)e.style.borderRadius='50%';d.appendChild(e)}}
+function guideHop(){const g=$('guide');g.classList.remove('hop');void g.getBoundingClientRect();g.classList.add('hop')}
+function rectOf(id){const e=S.el(id);return e?e.getBoundingClientRect():null}
+function inR(r,x,y,p=22){return r&&x>=r.left-p&&x<=r.right+p&&y>=r.top-p&&y<=r.bottom+p}
+function ripple(x,y){const w=$('stageWrap').getBoundingClientRect(),d=document.createElement('div');d.className='ripple';d.style.left=(x-w.left)+'px';d.style.top=(y-w.top)+'px';$('stageWrap').appendChild(d);setTimeout(()=>d.remove(),800)}
+function spark(x,y,ch='✨'){const w=$('stageWrap').getBoundingClientRect(),d=document.createElement('div');d.className='spark';d.textContent=ch;
+ d.style.left=(x-w.left)+'px';d.style.top=(y-w.top)+'px';$('stageWrap').appendChild(d);setTimeout(()=>d.remove(),1000)}
+$('stageWrap').addEventListener('pointerdown',e=>{
+ if(lock||!pend.length)return;ac();idle=Date.now();hideHand();
+ const x=e.clientX,y=e.clientY,st=CUR.steps[step];
+ // smallest matching target first
+ let hit=null,best=1e12;
+ pend.forEach(p=>{const r=rectOf(p.id);if(inR(r,x,y)){const a=r.width*r.height;if(a<best){best=a;hit=p}}});
+ if(hit){
+  hit.c++;S.add('s-'+hit.id+(hit.n>1?hit.c:''));
+  if(st.mv&&st.mv[hit.id])S.mv(hit.id,...st.mv[hit.id]);
+  if(st.on)st.on(S,hit.id,hit.c);
+  ding();spark(x,y);ripple(x,y);
+  if(hit.c>=hit.n)pend=pend.filter(p=>p!==hit);
+  if(!pend.length)stepDone();
+  return;
+ }
+ if(st.wrong){for(const id in st.wrong){if(inR(rectOf(id),x,y,4)){boop();speak(st.wrong[id]);setText(st.wrong[id]);
+   S.later(2600,()=>{if(CUR&&CUR.steps[step]===st&&!lock)setText(st.say)});showHand();return}}}
+});
+function showHand(){const p=pend[0];if(!p)return;const r=rectOf(p.id),w=$('stageWrap').getBoundingClientRect(),h=$('hand');
+ h.style.left=(r.left+r.width/2-w.left)+'px';h.style.top=(r.top+r.height/2-w.top)+'px';h.style.display='block'}
+function hideHand(){$('hand').style.display='none'}
+function loop(){
+ const ring=$('ring');
+ if($('game').classList.contains('show')&&!lock&&pend.length){
+  const r=rectOf(pend[0].id),w=$('stageWrap').getBoundingClientRect();
+  if(r&&r.width){ring.style.display='block';const p=10;ring.style.left=(r.left-w.left-p)+'px';ring.style.top=(r.top-w.top-p)+'px';ring.style.width=(r.width+2*p)+'px';ring.style.height=(r.height+2*p)+'px'}
+  const t=Date.now()-idle;
+  if(t>5000&&$('hand').style.display!=='block')showHand();
+  if(t>16000&&Date.now()-lastSpeak>16000){speak(CUR.steps[step].say);lastSpeak=Date.now()}
+ }else ring.style.display='none';
+ requestAnimationFrame(loop);
+}
+$('again').onclick=()=>{if(CUR&&step>=0&&step<CUR.steps.length)speak(CUR.steps[step].say)};
+$('homeBtn').onclick=goHome;$('bHome').onclick=goHome;
+$('bAgain').onclick=()=>startChore(ci,PER,KI);
+$('bNext').onclick=()=>{if(PER>=0){const L=DAY[PER].list;if(KI+1<L.length)startChore(byId(L[KI+1]),PER,KI+1);else goHome()}else startChore((ci+1)%CH.length)};
+$('sndBtn').onclick=()=>{SND=!SND;localStorage.setItem('dh_snd',SND?'1':'0');$('sndBtn').textContent=SND?'🔊':'🔇';if(SND)ding()};
+function goHome(){clearTimers();if('speechSynthesis' in window)speechSynthesis.cancel();lock=true;pend=[];CUR=null;buildHome();show('home')}
+function buildHome(){
+ if(!THUMB.length)makeThumbs();let tot=0;const wall=$('wall');wall.innerHTML='';
+ CH.forEach((c,i)=>{const n=+localStorage.getItem('dh_'+c.id)||0;tot+=n;if(n){const d=document.createElement('div');d.className='stk';d.innerHTML=`<img src="${localStorage.getItem('dh_img_'+c.id)||THUMB[i]}" alt="">`;wall.appendChild(d)}});
+ if(!tot)wall.innerHTML='<div class="empty">做完一件事，就能得到一张贴纸！</div>';$('tot').textContent=tot?('⭐ × '+tot):'';
+ const T=today();$('days').innerHTML='';$('lists').innerHTML='';
+ DAY.forEach((D,pi)=>{const L=D.list,done=L.filter((x,k)=>T.s[pi+'-'+k]).length;
+  const b=document.createElement('button');b.className='day';b.style.background=D.col;
+  b.innerHTML=`<div class="de">${D.ico}</div><div class="dn">${D.name}</div><div class="bar"><i style="width:${done/L.length*100}%"></i></div><div class="dc">${done===L.length?'全部做完啦 ✓':'今天 '+done+' / '+L.length}</div>`;
+  b.onclick=()=>{ac();ding();let k=L.findIndex((x,k)=>!T.s[pi+'-'+k]);if(k<0)k=0;startChore(byId(L[k]),pi,k)};$('days').appendChild(b);
+  const sec=document.createElement('div');sec.className='sec';sec.innerHTML=`${D.ico} ${D.name} <small>${D.sub}</small>`;$('lists').appendChild(sec);
+  const g=document.createElement('div');g.className='grid';$('lists').appendChild(g);
+  L.forEach((id,k)=>{const i=byId(id),c=CH[i],ok=T.s[pi+'-'+k];const cb=document.createElement('button');cb.className='card'+(ok?' ok':'');
+   cb.innerHTML=`<img class="th" src="${THUMB[i]}" alt=""><div class="num">${ok?'✓':k+1}</div><div class="row"><span class="ic">${c.ico}</span><span class="nm">${c.name}</span></div>`;
+   cb.onclick=()=>{ac();ding();startChore(i,pi,k)};g.appendChild(cb)})});
+}
+/* ================= 照顾自己 ================= */
+const CH=[];
+const handBubs=()=>`<g class="bb1">${bubbles([[-22,-44,10],[8,-14,13],[24,-62,8]])}</g><g class="bb2">${bubbles([[-8,-70,11],[18,10,9],[-28,0,12],[30,-30,8]])}</g><g class="bb3">${bubbles([[0,-40,14],[-30,-80,9],[26,-84,10],[-12,20,9],[34,-4,7]])}</g>`;
+const wetd=`<g class="wetd">${[[-20,-60],[5,-90],[22,-30],[-10,-10],[28,-70]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3.5" ry="5" fill="#bfe6ff" stroke="#fff" stroke-width="1"/>`).join('')}</g>`;
+function hands(){return `<g id="hands">
+ <g id="hL" class="m"><g transform="translate(360,545) rotate(14)">${hand()}${wetd}${handBubs()}</g></g>
+ <g id="hR" class="m"><g transform="translate(640,545) scale(-1,1) rotate(14)">${hand()}${wetd}<g class="blob"><ellipse cx="0" cy="-6" rx="18" ry="11" fill="#fbd0e0"/><ellipse cx="-5" cy="-9" rx="6" ry="3" fill="#fff" opacity=".8"/></g>${handBubs()}</g></g></g>`}
+const pump=`<g id="soapb"><rect x="612" y="228" width="56" height="74" rx="14" fill="#f3a6c0"/><rect x="612" y="228" width="56" height="74" rx="14" fill="url(#gSide)"/><rect x="622" y="250" width="36" height="28" rx="5" fill="#fff" opacity=".85"/>
+ ${bubbles([[633,264,5],[644,260,6],[650,270,4]])}
+ <g id="pump" class="m"><rect x="634" y="198" width="12" height="32" fill="#eee"/><rect x="618" y="188" width="46" height="12" rx="5" fill="#f7f7f7"/><rect x="598" y="190" width="24" height="7" rx="3" fill="#f7f7f7"/></g></g>`;
+const tapCss=(on,off)=>`#water{opacity:0} .${on} #water{opacity:1} .${on} #lever{transform:rotate(-35deg)} ${off?`.${off} #water{opacity:0} .${off} #lever{transform:none}`:''}`;
+
+CH.push({id:'hands',grp:0,name:'洗手',ico:'🧼',card:'#e3f1f7',bg:'#cfe0e6',
+ intro:'我们来洗手！吃饭前、上完厕所，都要洗手。',good:'洗掉看不见的细菌，就不容易生病。',
+ svg:()=>bathroom()+pump+bathFaucet()+hands()+towel(60,190),
+ css:tapCss('s-tap','d4')+`.bb1,.bb2,.bb3,.blob,.wetd{opacity:0}
+  .s-tap .wetd{opacity:1;transition-delay:1s} .s-pump .blob{opacity:1;transition-delay:.6s}
+  .s-hands1 .bb1,.s-hands2 .bb2,.s-hands3 .bb3{opacity:1} .s-hands1 .blob{opacity:0}
+  .d3 .bb1,.d3 .bb2,.d3 .bb3{opacity:0;transition-duration:1.2s} .d5 .wetd{opacity:0;transition-delay:.7s}`,
+ steps:[
+  {say:'打开水龙头，把手打湿。',ico:'🚰',t:['tap'],on:S=>{S.mv('hL',95,-100);S.mv('hR',-95,-100)}},
+  {say:'按一下洗手液。',ico:'🧴',t:['pump'],on:S=>{S.mv('hR',-35,-215);S.later(800,()=>S.mv('pump',0,10,0,1,.2));S.later(1100,()=>S.mv('pump',0,0,0,1,.2));S.later(1400,()=>S.mv('hR',-95,-100))},wait:2300},
+  {say:'搓一搓：手心、手背、手指缝。',ico:'👐',t:['hands:4'],on:(S,id,n)=>{const k=n%2?1:-1;S.mv('hL',112,-100+k*12,k*8,1,.25);S.mv('hR',-112,-100-k*12,-k*8,1,.25);S.later(300,()=>{S.mv('hL',95,-100,0,1,.25);S.mv('hR',-95,-100,0,1,.25)})}},
+  {say:'用水冲干净，泡泡都冲走。',ico:'💧',t:['hands'],on:S=>{S.mv('hL',95,-110);S.mv('hR',-95,-110)}},
+  {say:'关上水龙头。',ico:'🚰',t:['tap']},
+  {say:'用毛巾把手擦干。',ico:'🧻',t:['towel'],on:S=>{S.mv('towel',380,175,0,1.1);S.later(1400,()=>{S.mv('towel',0,0);S.mv('hL',0,0);S.mv('hR',0,0)})},wait:2400},
+ ]});
+
+/* ---- 刷牙 ---- */
+function mouthSvg(){let up='',lo='',du='',dl='';
+ for(let i=0;i<8;i++){const x=400+i*25,h=i==3||i==4?40:34;up+=`<rect x="${x}" y="80" width="23" height="${h}" rx="8" fill="#fffdf4"/><rect x="${x+3}" y="84" width="6" height="${h-12}" rx="3" fill="#fff"/>`;
+  du+=`<ellipse cx="${x+12}" cy="${108+(i%3)*3}" rx="7" ry="4" fill="#d9b25a" opacity=".85"/>`}
+ for(let i=0;i<8;i++){const x=408+i*23;lo+=`<rect x="${x}" y="152" width="21" height="30" rx="7" fill="#fffdf4"/>`;dl+=`<ellipse cx="${x+10}" cy="${158+(i%2)*3}" rx="6" ry="3.5" fill="#d9b25a" opacity=".85"/>`}
+ return `<g id="mouth"><rect x="302" y="32" width="396" height="206" fill="#f1cfb3"/><ellipse cx="500" cy="134" rx="150" ry="80" fill="#c4535d"/><ellipse cx="500" cy="134" rx="132" ry="64" fill="#4d1a20"/>
+ <ellipse cx="500" cy="176" rx="78" ry="26" fill="#d9707a"/><g id="tu">${up}<g id="du">${du}</g><g id="fu" opacity="0">${bubbles([[420,112,9],[455,118,11],[500,116,10],[540,112,12],[578,116,9]])}</g></g>
+ <g id="tl">${lo}<g id="dl">${dl}</g><g id="fl" opacity="0">${bubbles([[430,166,8],[470,170,10],[520,168,9],[565,166,8]])}</g></g>
+ <g id="tsp">${star(430,96,12,'#fff')}${star(560,100,10,'#fff')}${star(500,170,9,'#fff')}</g></g>`}
+CH.push({id:'teeth',grp:0,name:'刷牙',ico:'🪥',card:'#e6f0fb',bg:'#cfe0e6',
+ intro:'我们来刷牙！早上起床、晚上睡觉前，都要刷牙。',good:'牙齿白白的，不会疼，嘴巴香香的。',
+ svg:()=>bathroom(mouthSvg())+`
+  <g id="cup2" class="m"><rect x="222" y="238" width="56" height="64" rx="8" fill="#ffd27a"/><rect x="222" y="238" width="56" height="64" rx="8" fill="url(#gSide)"/><ellipse cx="250" cy="240" rx="28" ry="6" fill="#bfe6ff"/></g>
+  <g id="tube" class="m"><path d="M290,282 L380,276 L392,290 L380,302 L290,298Z" fill="#f4f8fb"/><path d="M290,282 L380,276 L392,290 L380,302 L290,298Z" fill="url(#gShade)"/><rect x="300" y="283" width="60" height="12" rx="3" fill="#4aa3df"/><rect x="392" y="283" width="18" height="14" rx="3" fill="#e63946"/><path d="M290,280 L280,280 L280,300 L290,300Z" fill="#dfe5e8"/></g>
+  ${bathFaucet()}
+  <rect x="660" y="238" width="48" height="64" rx="8" fill="#9fd3c7" opacity=".9"/><rect x="660" y="238" width="48" height="64" rx="8" fill="url(#gSide)"/>
+  <g id="brush" class="m"><g transform="translate(682,150)">
+   <rect x="-4" y="36" width="12" height="118" rx="6" fill="#3a8fd8"/><rect x="-1" y="70" width="6" height="60" rx="3" fill="#8fd0ff"/>
+   <rect x="-6" y="0" width="14" height="40" rx="6" fill="#3a8fd8"/>
+   <g fill="#fff">${[0,1,2,3,4,5].map(i=>`<rect x="-20" y="${3+i*6}" width="15" height="4" rx="2"/>`).join('')}</g>
+   <rect x="-20" y="3" width="5" height="34" fill="#7cc6f2"/>
+   <g id="paste"><rect x="-34" y="5" width="15" height="30" rx="7" fill="#fff"/><rect x="-30" y="8" width="5" height="24" rx="2.5" fill="#7fd6c2"/></g>
+   <g id="bfoam">${bubbles([[-28,10,7],[-24,24,8],[-32,34,6]])}</g>
+  </g></g>`,
+ css:tapCss('won')+`#mouth,#paste,#bfoam{opacity:0} .at2 #mouth{opacity:1} .s-tube #paste{opacity:1;transition-delay:.9s} .at2 #paste{opacity:0} .at2 #bfoam{opacity:1} .d5 #bfoam{opacity:0;transition-delay:.8s}
+  .s-tu1 #fu{opacity:1} .s-tu2 #du{opacity:.55} .s-tu4 #du{opacity:0}
+  .s-tl1 #fl{opacity:1} .s-tl2 #dl{opacity:.55} .s-tl4 #dl{opacity:0}
+  #tsp{opacity:0} .s-cup2 #fu,.s-cup2 #fl{opacity:0;transition-delay:1s} .s-cup2 #tsp{opacity:1;transition-delay:1.3s}`,
+ steps:[
+  {say:'拿起牙刷，用水冲一冲。',ico:'🪥',t:['brush'],on:S=>{S.add('won');S.mv('brush',-184,108);S.later(1600,()=>{S.rm('won');S.mv('brush',0,0)})},wait:2600},
+  {say:'挤一点牙膏，像豆子那么大就够了。',ico:'🫛',t:['tube'],on:S=>{S.mv('tube',322,-158,-35,.9);S.later(1500,()=>S.mv('tube',0,0))},wait:2400},
+  {say:'刷上面的牙齿，轻轻地，上下刷。',ico:'⬆️',t:['tu:4'],start:S=>S.mv('brush',-150,-118,-90,1.3),
+   on:(S,id,n)=>{S.mv('brush',-150+(n%2?40:-40),-112,-90,1.3,.3);S.later(320,()=>S.mv('brush',-150,-118,-90,1.3,.3))}},
+  {say:'再刷下面的牙齿。',ico:'⬇️',t:['tl:4'],start:S=>S.mv('brush',-150,-58,-90,1.3),
+   on:(S,id,n)=>{S.mv('brush',-150+(n%2?40:-40),-64,-90,1.3,.3);S.later(320,()=>S.mv('brush',-150,-58,-90,1.3,.3))}},
+  {say:'喝一口水，漱漱口，吐出来。',ico:'🥤',t:['cup2'],start:S=>S.mv('brush',0,0),on:S=>{S.mv('cup2',245,-60);S.later(1300,()=>S.mv('cup2',0,0))},wait:2600},
+  {say:'把牙刷冲干净，放回杯子里。',ico:'✨',t:['brush'],on:S=>{S.add('won');S.mv('brush',-184,108);S.later(1500,()=>{S.rm('won');S.mv('brush',0,0)})},wait:2500},
+ ]});
+
+/* ---- 洗脸 ---- */
+const faceSvg=`<g id="face">
+ <path d="M380,238Q390,206 450,204L550,204Q610,206 620,238Z" fill="#e76f51"/><rect x="482" y="186" width="36" height="30" fill="#e5ac86"/>
+ <ellipse cx="430" cy="134" rx="13" ry="18" fill="#eab48f"/><ellipse cx="570" cy="134" rx="13" ry="18" fill="#eab48f"/>
+ <ellipse cx="500" cy="128" rx="70" ry="80" fill="url(#gSkin)"/>
+ <path d="M428,122Q426,44 500,44Q574,44 572,122Q560,82 522,80Q486,92 446,90Q434,100 428,122Z" fill="#3b2a20"/>
+ <g id="eyS" stroke="#3b2a20" stroke-width="4" fill="none" stroke-linecap="round"><path d="M462,130q10,6 20,0"/><path d="M518,130q10,6 20,0"/></g>
+ <g id="eyO"><ellipse cx="472" cy="128" rx="9" ry="10" fill="#fff"/><circle cx="473" cy="129" r="6" fill="#3b2a20"/><circle cx="475" cy="126" r="2" fill="#fff"/>
+  <ellipse cx="528" cy="128" rx="9" ry="10" fill="#fff"/><circle cx="529" cy="129" r="6" fill="#3b2a20"/><circle cx="531" cy="126" r="2" fill="#fff"/></g>
+ <path d="M496,140Q500,156 506,150" stroke="#cf8f6c" stroke-width="3" fill="none"/>
+ <circle cx="458" cy="158" r="10" fill="#f4a09a" opacity=".45"/><circle cx="542" cy="158" r="10" fill="#f4a09a" opacity=".45"/>
+ <path id="mN" d="M486,176Q500,180 514,176" stroke="#b8615b" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <path id="mS" d="M478,170Q500,196 522,170Z" fill="#c4535d" stroke="#b8615b" stroke-width="3" stroke-linejoin="round"/>
+ <ellipse id="s1" cx="500" cy="100" rx="22" ry="9" fill="#8a6a4a" opacity=".45"/>
+ <ellipse id="s2" cx="462" cy="160" rx="14" ry="10" fill="#8a6a4a" opacity=".45"/>
+ <ellipse id="s3" cx="506" cy="194" rx="16" ry="7" fill="#8a6a4a" opacity=".45"/>
+ <g id="fw">${[[470,105],[530,112],[455,150],[545,165],[500,192],[488,120]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3.5" ry="5" fill="#bfe6ff" stroke="#fff"/>`).join('')}</g>
+ ${drops('w1',500,70)}${drops('w2',462,130)}${drops('w3',506,166)}
+ ${sparkles('fsp',[[420,70,12],[580,80,10],[590,190,9]])}</g>`;
+CH.push({id:'face',grp:0,name:'洗脸',ico:'😊',card:'#fdeee4',bg:'#cfe0e6',
+ intro:'我们来洗脸！早上起床要洗脸。',good:'脸干干净净，精神好，大家都喜欢你。',
+ svg:()=>bathroom(faceSvg)+bathFaucet()+towel(60,190),
+ css:tapCss('s-tap','d2')+`#eyO,#mS,#fw,#fsp{opacity:0} .s-s1 #s1,.s-s2 #s2,.s-s3 #s3{opacity:0;transition:opacity .8s .5s}
+  .s-s1 #fw{opacity:1} .d1 #eyS{opacity:0} .d1 #eyO{opacity:1} .s-towel #fw{opacity:0;transition-delay:.8s}
+  .s-face #mN{opacity:0} .s-face #mS{opacity:1} .s-face #fsp{opacity:1}`,
+ steps:[
+  {say:'打开水龙头。',ico:'🚰',t:['tap']},
+  {say:'用手捧水，洗一洗：额头、脸蛋、下巴。',ico:'💦',t:['s1','s2','s3'],on:(S,id)=>S.flash('w'+id[1],1200)},
+  {say:'关上水龙头。',ico:'🚰',t:['tap']},
+  {say:'用毛巾轻轻擦干脸。',ico:'🧻',t:['towel'],on:S=>{S.mv('towel',380,-120,0,.85);S.later(1400,()=>S.mv('towel',0,0))},wait:2400},
+  {say:'照照镜子，笑一笑！',ico:'😁',t:['face']},
+ ]});
+
+/* ---- 上厕所 ---- */
+CH.push({id:'toilet',grp:0,name:'上厕所',ico:'🚽',card:'#eaf4ea',bg:'#d7e6ea',
+ intro:'想上厕所了，我们自己去！',good:'自己上厕所，干干净净，是大孩子啦！',
+ svg:()=>`<rect x="-1500" y="-1500" width="4000" height="2000" fill="url(#gWallB)"/><rect x="-1500" y="250" width="4000" height="290" fill="url(#pTileB)"/><rect x="-1500" y="528" width="4000" height="1500" fill="url(#pTile)"/><rect x="-1500" y="528" width="4000" height="92" fill="url(#gFloorShade)"/><rect x="-1500" y="248" width="4000" height="6" fill="#9fb8c0"/>
+  ${win(430,40,140,110,'')}
+  <!-- sink -->
+  <g id="sink"><rect x="96" y="250" width="12" height="70" fill="url(#gMetal)"/><path d="M60,300H230Q226,350 145,356Q64,350 60,300Z" fill="url(#gCeram)"/><ellipse cx="145" cy="302" rx="85" ry="10" fill="#c6d2d7"/>
+   <path d="M145,300V272Q145,258 160,258H172" stroke="url(#gMetal)" stroke-width="10" fill="none" stroke-linecap="round"/>
+   ${drops('sinkw',172,280,10)}<rect x="132" y="356" width="26" height="170" fill="url(#gCeram)"/></g>
+  ${sparkles('ssp',[[100,240,12],[200,250,10],[150,220,9]])}
+  <!-- paper -->
+  <g id="paper"><rect x="702" y="282" width="92" height="8" rx="4" fill="url(#gMetal)"/><circle cx="748" cy="320" r="34" fill="#fff"/><circle cx="748" cy="320" r="34" fill="url(#gShade)"/><circle cx="748" cy="320" r="10" fill="#e2dccf"/>
+   <rect x="748" y="320" width="34" height="34" fill="#fff"/></g>
+  <g id="strip" class="m" style="transform-origin:50% 0"><rect x="748" y="350" width="34" height="90" fill="#fff" stroke="#e3e3e3"/><path d="M748,380h34M748,410h34" stroke="#ddd" stroke-dasharray="3 3"/></g>
+  <!-- toilet -->
+  ${rug(500,575,170,30,'#bfe3d6','#7fbfa8')}${sh(500,528,140,14)}
+  <rect x="408" y="168" width="184" height="146" rx="16" fill="url(#gCeram)"/><rect x="408" y="168" width="184" height="146" rx="16" fill="url(#gSide)"/>
+  <rect x="398" y="156" width="204" height="22" rx="9" fill="#fbfcfc"/>
+  <g id="flush" class="m"><ellipse cx="500" cy="158" rx="28" ry="8" fill="url(#gMetal)"/><ellipse cx="500" cy="156" rx="16" ry="4" fill="#f5f8fa"/></g>
+  <path id="lidUp" d="M398,362Q392,262 426,206L574,206Q608,262 602,362Z" fill="#fdfdfd" stroke="#dfe5e8" stroke-width="3"/>
+  <path d="M440,400Q446,500 470,528L530,528Q554,500 560,400Z" fill="url(#gCeram)"/>
+  <ellipse cx="500" cy="388" rx="122" ry="44" fill="url(#gCeram)"/>
+  <ellipse id="seat" cx="500" cy="372" rx="116" ry="36" fill="#fafafa" stroke="#dbe2e5" stroke-width="3"/>
+  <ellipse cx="500" cy="375" rx="80" ry="21" fill="#9fcfe0"/><ellipse cx="500" cy="378" rx="52" ry="12" fill="#bfe2ef"/>
+  <g id="swirl" class="drops"><path class="spin" d="M460,375a40 10 0 1 1 80,0" stroke="#fff" stroke-width="4" fill="none"/></g>
+  <g id="lidDown"><ellipse cx="500" cy="368" rx="120" ry="38" fill="#fdfdfd" stroke="#dbe2e5" stroke-width="3"/><ellipse cx="480" cy="358" rx="60" ry="10" fill="#fff"/></g>
+  <g id="calm"><rect x="610" y="420" width="220" height="70" rx="35" fill="#fff" stroke="#8cc084" stroke-width="4"/><text x="720" y="466" font-size="30" font-weight="800" text-anchor="middle" fill="#4f7a48">慢慢来 不着急</text></g>
+  ${sparkles('tsp2',[[420,330,12],[590,340,12],[500,300,10]])}`,
+ css:`#lidUp,#calm,#ssp,#tsp2{opacity:0} #strip{transform:scaleY(0)} .s-lidDown #lidDown{opacity:0} .s-lidDown #lidUp{opacity:1}
+  .s-seat #calm{opacity:1} .d1 #calm{opacity:0;transition-delay:1.2s} .s-paper #strip{transform:scaleY(1)}
+  .d4 #lidUp{opacity:0} .d4 #lidDown{opacity:1} .s-flush #tsp2{opacity:1;transition-delay:1.4s} .d4 #tsp2{opacity:0} .s-sink #ssp{opacity:1;transition-delay:.6s}`,
+ steps:[
+  {say:'掀开马桶盖。',ico:'⬆️',t:['lidDown']},
+  {say:'脱下裤子，坐在马桶上，慢慢上。',ico:'🧘',t:['seat'],wait:2600},
+  {say:'撕几格卫生纸，从前往后擦干净，扔进马桶。',ico:'🧻',t:['paper'],on:S=>{S.later(900,()=>S.mv('strip',-262,14,-20,.5));S.later(1700,()=>S.op('strip',0))},wait:2600},
+  {say:'穿好裤子，按一下冲水。',ico:'💦',t:['flush'],on:S=>{S.mv('flush',0,4,0,1,.15);S.later(250,()=>S.mv('flush',0,0,0,1,.15));S.flash('swirl',2200)},wait:2600},
+  {say:'盖上马桶盖。',ico:'⬇️',t:['lidUp']},
+  {say:'最后，一定要洗手！',ico:'🧼',t:['sink'],on:S=>S.flash('sinkw',1800),wait:2400},
+ ]});
+
+/* ---- 穿衣服 ---- */
+CH.push({id:'dress',grp:0,name:'穿衣服',ico:'👕',card:'#fde8e8',bg:'#e8dfcd',
+ intro:'早上起床了，我们自己穿衣服！',good:'自己穿好衣服，暖暖和和，可以出门玩啦。',
+ svg:()=>room(470)+win(360,50,280,150)+rug(500,566,240,38,'#f6d7c3','#e29f86')+frame(700,80,110,90,'sun')+`
+  <g>${sh(165,476,150,10)}<rect x="20" y="300" width="26" height="176" rx="6" fill="url(#gWood)"/><rect x="40" y="380" width="270" height="56" rx="10" fill="#f7f5f0"/><path d="M90,372H300Q312,372 312,384V440H90Z" fill="#a7c7e7"/><rect x="40" y="432" width="275" height="26" rx="5" fill="url(#gWood)"/><ellipse cx="80" cy="370" rx="44" ry="18" fill="#fff"/></g>
+  <g>${sh(875,580,80,8)}<rect x="905" y="250" width="22" height="180" rx="6" fill="url(#gWood)"/><rect x="815" y="410" width="115" height="18" rx="5" fill="#b07a48"/><rect x="822" y="428" width="12" height="150" fill="#93613a"/><rect x="912" y="428" width="12" height="150" fill="#93613a"/></g>
+  <g id="kid">${sh(500,540,80,10)}
+   <rect x="463" y="340" width="33" height="190" rx="14" fill="url(#gSkin)"/><rect x="504" y="340" width="33" height="190" rx="14" fill="url(#gSkin)"/>
+   <ellipse cx="476" cy="533" rx="22" ry="10" fill="#eab48f"/><ellipse cx="524" cy="533" rx="22" ry="10" fill="#eab48f"/>
+   <rect x="428" y="222" width="26" height="150" rx="13" fill="url(#gSkin)"/><rect x="546" y="222" width="26" height="150" rx="13" fill="url(#gSkin)"/>
+   <circle cx="441" cy="376" r="14" fill="#eab48f"/><circle cx="559" cy="376" r="14" fill="#eab48f"/>
+   <rect x="452" y="214" width="96" height="134" rx="24" fill="#fbfbfb"/><rect x="456" y="330" width="88" height="50" rx="12" fill="#dfe8f2"/>
+   <rect x="487" y="190" width="26" height="30" fill="#e5ac86"/>
+   <ellipse cx="449" cy="148" rx="10" ry="14" fill="#eab48f"/><ellipse cx="551" cy="148" rx="10" ry="14" fill="#eab48f"/>
+   <ellipse cx="500" cy="145" rx="52" ry="58" fill="url(#gSkin)"/>
+   <path d="M448,140Q446,84 500,84Q554,84 552,140Q542,108 514,106Q484,116 458,112Q452,124 448,140Z" fill="#3b2a20"/>
+   <circle cx="481" cy="148" r="6" fill="#3b2a20"/><circle cx="519" cy="148" r="6" fill="#3b2a20"/><circle cx="483" cy="146" r="2" fill="#fff"/><circle cx="521" cy="146" r="2" fill="#fff"/>
+   <path d="M486,172Q500,184 514,172" stroke="#b8615b" stroke-width="4" fill="none" stroke-linecap="round"/>
+   <circle cx="468" cy="166" r="8" fill="#f4a09a" opacity=".45"/><circle cx="532" cy="166" r="8" fill="#f4a09a" opacity=".45"/></g>
+  <g id="socks" class="m"><rect x="464" y="492" width="31" height="40" rx="10" fill="#fff"/><rect x="505" y="492" width="31" height="40" rx="10" fill="#fff"/><ellipse cx="476" cy="534" rx="23" ry="11" fill="#fff"/><ellipse cx="524" cy="534" rx="23" ry="11" fill="#fff"/><rect x="464" y="496" width="31" height="6" fill="#f4a261"/><rect x="505" y="496" width="31" height="6" fill="#f4a261"/></g>
+  <g id="jeans" class="m"><rect x="458" y="332" width="84" height="22" rx="6" fill="#335f92"/><rect x="460" y="340" width="38" height="170" rx="8" fill="url(#pDenim)"/><rect x="502" y="340" width="38" height="170" rx="8" fill="url(#pDenim)"/>
+   <path d="M479,350V505M521,350V505" stroke="#f0c36d" stroke-width="2" stroke-dasharray="5 4"/><circle cx="500" cy="343" r="4" fill="#e9c46a"/></g>
+  <g id="shirt" class="m"><rect x="424" y="216" width="36" height="62" rx="12" fill="#e63946"/><rect x="540" y="216" width="36" height="62" rx="12" fill="#e63946"/>
+   <rect x="448" y="212" width="104" height="142" rx="22" fill="#e63946"/><rect x="448" y="212" width="104" height="142" rx="22" fill="url(#gSide)"/>
+   <path d="M484,212Q500,228 516,212" stroke="#b72a35" stroke-width="5" fill="none"/>
+   <ellipse cx="500" cy="285" rx="28" ry="20" fill="#6cc070"/><circle cx="516" cy="275" r="11" fill="#6cc070"/><circle cx="519" cy="273" r="2.5" fill="#222"/></g>
+  <g id="pj" class="m"><rect x="422" y="216" width="36" height="158" rx="13" fill="url(#pStar)"/><rect x="542" y="216" width="36" height="158" rx="13" fill="url(#pStar)"/>
+   <rect x="446" y="210" width="108" height="150" rx="24" fill="url(#pStar)"/><rect x="460" y="350" width="38" height="168" rx="10" fill="url(#pStar)"/><rect x="502" y="350" width="38" height="168" rx="10" fill="url(#pStar)"/>
+   <rect x="446" y="210" width="108" height="150" rx="24" fill="url(#gSide)"/><path d="M500,222V352" stroke="#7fa9d6" stroke-width="3"/><circle cx="500" cy="250" r="4" fill="#fff"/><circle cx="500" cy="285" r="4" fill="#fff"/><circle cx="500" cy="320" r="4" fill="#fff"/></g>
+  <g id="shoes" class="m"><path d="M452,528Q454,518 470,518L492,520Q504,524 504,540L450,544Q446,536 452,528Z" fill="#3a86ff"/><path d="M496,520L518,518Q534,518 548,528Q554,536 550,544L496,540Q496,524 496,520Z" fill="#3a86ff"/>
+   <rect x="448" y="540" width="58" height="8" rx="4" fill="#fff"/><rect x="494" y="540" width="58" height="8" rx="4" fill="#fff"/><g id="strap"><rect x="462" y="522" width="30" height="9" rx="3" fill="#ffd166"/><rect x="508" y="522" width="30" height="9" rx="3" fill="#ffd166"/></g></g>`,
+ init:S=>{S.mv('jeans',372,-40,0,.5,0);S.mv('shirt',382,20,0,.55,0);S.mv('socks',300,62,0,.8,0);S.mv('shoes',396,42,0,.9,0)},
+ steps:[
+  {say:'先脱下睡衣，放在床上。',ico:'🌙',t:['pj'],mv:{pj:[-330,0,0,.45]}},
+  {say:'穿裤子：一条腿，再一条腿。',ico:'👖',t:['jeans'],mv:{jeans:[0,0,0,1]}},
+  {say:'穿上衣：头先钻进去，再伸出手。',ico:'👕',t:['shirt'],mv:{shirt:[0,0,0,1]}},
+  {say:'穿袜子，一只脚一只。',ico:'🧦',t:['socks'],mv:{socks:[0,0,0,1]}},
+  {say:'穿鞋子，粘好魔术贴。',ico:'👟',t:['shoes'],mv:{shoes:[0,0,0,1]}},
+ ]});
+
+/* ---- 整理书包 ---- */
+CH.push({id:'bag',grp:0,name:'整理书包',ico:'🎒',card:'#e8f0fd',bg:'#e8dfcd',
+ intro:'明天要上学，我们来整理书包！',good:'东西都带齐了，上课不着急。',
+ svg:()=>room(470)+win(380,50,240,150)+rug(700,580,210,30,'#cfe0f5','#8eb1df')+clock(170,130,46)+`
+  <g>${sh(270,560,240,10)}<rect x="40" y="330" width="460" height="22" rx="5" fill="url(#gWood)"/><rect x="60" y="352" width="18" height="205" fill="#93613a"/><rect x="462" y="352" width="18" height="205" fill="#93613a"/><rect x="300" y="352" width="160" height="70" fill="#a8743f"/><rect x="360" y="380" width="40" height="8" rx="4" fill="#e9d3a6"/></g>
+  ${sh(735,560,140,12)}
+  <g><path d="M610,560V290Q610,236 715,236Q820,236 820,290V560Z" fill="#2f6fb5"/><path d="M630,300Q630,256 715,256Q800,256 800,300Z" fill="#163f6e"/></g>
+  <g id="book" class="m"><rect x="118" y="230" width="74" height="100" rx="4" fill="#e76f51"/><rect x="118" y="230" width="12" height="100" fill="#c4553a"/><rect x="140" y="250" width="40" height="22" rx="3" fill="#fff" opacity=".85"/><circle cx="160" cy="300" r="12" fill="#ffd166"/></g>
+  <g id="note" class="m"><rect x="210" y="246" width="64" height="84" rx="4" fill="#2a9d8f"/><rect x="216" y="256" width="52" height="14" rx="2" fill="#fff"/><path d="M216,286h52M216,298h52M216,310h52" stroke="#bfe8e0" stroke-width="3"/></g>
+  <g id="pencil" class="m"><rect x="292" y="300" width="130" height="30" rx="14" fill="#ffd166"/><rect x="292" y="300" width="130" height="30" rx="14" fill="url(#gShade)"/><path d="M300,306h114" stroke="#e0a42a" stroke-width="3" stroke-dasharray="6 4"/><circle cx="418" cy="315" r="5" fill="#c98a12"/></g>
+  <g id="bottle" class="m"><rect x="440" y="232" width="40" height="98" rx="12" fill="#8ecae6"/><rect x="440" y="232" width="40" height="98" rx="12" fill="url(#gSide)"/><rect x="446" y="218" width="28" height="18" rx="5" fill="#fb8500"/><rect x="446" y="270" width="28" height="24" rx="4" fill="#fff" opacity=".6"/></g>
+  <path d="M610,300H820V560H610Z" fill="#3a7fc8"/><path d="M610,300H820V560H610Z" fill="url(#gSide)"/>
+  <rect x="640" y="400" width="150" height="110" rx="22" fill="#2f6fb5"/><path d="M650,420H780" stroke="#ffd166" stroke-width="4" stroke-dasharray="7 5"/><circle cx="715" cy="440" r="10" fill="#ffd166"/>
+  <rect x="806" y="380" width="44" height="120" rx="14" fill="#2a62a3"/>
+  <g id="zip"><path d="M610,302V290Q610,236 715,236Q820,236 820,290V302Z" fill="#3a7fc8"/><path d="M618,296Q622,248 715,248Q808,248 812,296" stroke="#ffd166" stroke-width="4" fill="none" stroke-dasharray="4 3"/><rect x="800" y="284" width="14" height="26" rx="5" fill="#ffd166"/></g>
+  <rect id="zipT" x="796" y="272" width="26" height="40" rx="8" fill="#ffd166"/>
+  ${sparkles('bsp',[[640,230,12],[790,232,12],[715,200,10]])}`,
+ css:`#zip,#bsp{opacity:0} .s-zipT #zip{opacity:1} .s-zipT #zipT{opacity:0} .s-zipT #bsp{opacity:1;transition-delay:.6s}`,
+ steps:[
+  {say:'看看课表，把课本放进书包。',ico:'📕',t:['book'],mv:{book:[525,30]}},
+  {say:'作业本也放进去。',ico:'📗',t:['note'],mv:{note:[490,26]}},
+  {say:'铅笔盒放进去。',ico:'✏️',t:['pencil'],mv:{pencil:[405,-5,90]}},
+  {say:'水杯放在旁边的口袋里。',ico:'🧴',t:['bottle'],mv:{bottle:[368,140,0,.8]}},
+  {say:'拉上拉链。',ico:'🤐',t:['zipT']},
+ ]});
+/* ================= 做家务 ================= */
+const book=(x,yb,w,h,c)=>`<rect x="${x}" y="${yb-h}" width="${w}" height="${h}" rx="2" fill="${c}"/><rect x="${x}" y="${yb-h}" width="${w}" height="${h}" fill="url(#gSide)"/><rect x="${x+3}" y="${yb-h+10}" width="${w-6}" height="3" fill="#fff" opacity=".55"/><rect x="${x+3}" y="${yb-16}" width="${w-6}" height="3" fill="#fff" opacity=".4"/>`;
+function cube(x,y,s,c,l){const d=s*.3;return `<polygon points="${x},${y} ${x+s},${y} ${x+s+d},${y-d} ${x+d},${y-d}" fill="${shade(c,1.25)}"/><polygon points="${x+s},${y} ${x+s+d},${y-d} ${x+s+d},${y+s-d} ${x+s},${y+s}" fill="${shade(c,.78)}"/>
+ <rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${c}"/><text x="${x+s/2}" y="${y+s*.74}" font-size="${s*.62}" text-anchor="middle" fill="#fff" font-weight="900" font-family="Arial">${l}</text>`}
+
+CH.push({id:'toys',grp:1,name:'整理玩具',ico:'🧸',card:'#fbe9d0',bg:'#e8dfcd',
+ intro:'玩完了，我们来整理玩具！',good:'房间干干净净，下次一下就能找到玩具。',
+ svg:()=>room()+win(390,70,220,170)+rug(500,545,330,62)+frame(150,60,130,100,'dino')+`
+  <g>${sh(855,434,110,10)}<rect x="760" y="150" width="190" height="282" rx="4" fill="url(#gWood)"/><rect x="772" y="162" width="166" height="258" fill="#6e4a2e"/><rect x="772" y="162" width="166" height="258" fill="url(#gShade)"/>
+   <rect x="766" y="245" width="178" height="10" fill="#c48d58"/><rect x="766" y="333" width="178" height="10" fill="#c48d58"/>
+   ${book(776,245,20,70,'#3d6fa8')}${book(797,245,24,64,'#e9c46a')}${book(822,245,18,72,'#5a9e6f')}${book(841,245,22,60,'#9b5de5')}${book(864,245,16,68,'#f28f3b')}${book(908,245,26,62,'#2a9d8f')}
+   <rect x="884" y="220" width="22" height="25" class="gh" rx="3"/>
+   <g id="shelfBook">${book(884,245,22,66,'#d1495b')}</g>
+   ${book(780,333,22,66,'#457b9d')}${book(803,333,22,60,'#f4a261')}<circle cx="880" cy="305" r="24" fill="#8ecae6"/><path d="M858,300q22,-12 44,0" stroke="#219ebc" stroke-width="4" fill="none"/><rect x="872" y="326" width="16" height="7" fill="#b07a48"/>
+   <rect x="782" y="370" width="146" height="50" rx="8" fill="#d4a373"/><rect x="782" y="370" width="146" height="50" rx="8" fill="url(#pWeave)"/></g>
+  <polygon id="lidOpen" points="132,318 318,318 334,212 118,212" fill="#5d9cc9"/><polygon points="132,318 318,318 334,212 118,212" fill="url(#gShade)" opacity=".6" pointer-events="none"/>
+  <polygon points="110,342 340,342 318,318 132,318" fill="#244e6e"/>
+  <g id="toy1" class="m"><g transform="translate(490,525)">${sh(0,4,60,9)}
+   <path d="M-62,-26Q-40,-50 -5,-46Q12,-70 38,-72Q62,-72 64,-56Q64,-44 46,-42L30,-40Q26,-24 16,-14L18,0L6,0L4,-12L-14,-12L-16,0L-28,0L-28,-16Q-48,-18 -76,-10Q-70,-18 -62,-26Z" fill="#5fae5a"/>
+   <path d="M-62,-26Q-40,-50 -5,-46Q12,-70 38,-72Q62,-72 64,-56Q64,-44 46,-42L30,-40Q26,-24 16,-14L18,0L6,0L4,-12L-14,-12L-16,0L-28,0L-28,-16Q-48,-18 -76,-10Q-70,-18 -62,-26Z" fill="url(#gShade)"/>
+   <path d="M-30,-40Q-5,-46 12,-50" stroke="#9ad98f" stroke-width="7" fill="none" stroke-linecap="round" opacity=".7"/>
+   <circle cx="44" cy="-60" r="4.5" fill="#222"/><circle cx="45.5" cy="-61.5" r="1.4" fill="#fff"/><path d="M28,-34l12,7" stroke="#4a8a46" stroke-width="5" stroke-linecap="round"/><path d="M46,-48q8,2 15,-2" stroke="#2f5d2c" stroke-width="2" fill="none"/></g></g>
+  <g id="toy2" class="m"><g transform="translate(690,566)">${sh(0,4,64,9)}
+   <path d="M-50,-34Q-72,-30 -84,-16Q-62,-20 -46,-22Z" fill="#e9873a"/>
+   ${[-40,-16,12,30].map(x=>`<rect x="${x}" y="-16" width="15" height="18" rx="5" fill="#c96d26"/>`).join('')}
+   <ellipse cx="-5" cy="-30" rx="50" ry="26" fill="#e9873a"/><ellipse cx="-5" cy="-30" rx="50" ry="26" fill="url(#gShade)"/>
+   <ellipse cx="40" cy="-46" rx="18" ry="25" fill="#f4a259"/><ellipse cx="56" cy="-30" rx="21" ry="15" fill="#e9873a"/>
+   <path d="M50,-42l16,-17l-6,20Z" fill="#fff3dc"/><path d="M60,-40l22,-10l-15,15Z" fill="#fff3dc"/><path d="M73,-30l10,-8l-2,11Z" fill="#fff3dc"/>
+   <circle cx="60" cy="-34" r="3.5" fill="#222"/></g></g>
+  <g id="blocks" class="m"><g transform="translate(410,578)">${sh(0,4,64,8)}${cube(-50,-44,44,'#e63946','A')}${cube(4,-40,40,'#3a86ff','B')}${cube(-26,-86,40,'#f4c430','C')}</g></g>
+  <g id="ball" class="m"><g transform="translate(605,476)">${sh(0,30,34,7)}<circle r="30" fill="#e63946"/><path d="M-30,0Q0,-18 30,0Q0,18 -30,0Z" fill="#fff"/><path d="M-8,-29Q4,0 -8,29" stroke="#3a86ff" stroke-width="9" fill="none"/><circle r="30" fill="url(#gShade)"/><circle cx="-11" cy="-12" r="8" fill="#fff" opacity=".55"/></g></g>
+  <g id="book" class="m"><g transform="translate(808,566)">${sh(0,10,64,8)}<polygon points="-56,4 44,0 60,10 -40,14" fill="#f4f1ea"/><polygon points="-56,-6 44,-10 60,4 -40,8" fill="#d1495b"/><rect x="-20" y="-6" width="30" height="8" fill="#fff" opacity=".6" transform="skewX(-30)"/></g></g>
+  <rect x="110" y="340" width="230" height="122" rx="10" fill="#4f8fbf"/><rect x="110" y="340" width="230" height="122" rx="10" fill="url(#gShade)"/>
+  ${star(225,400,24,'#ffd166')}<rect x="110" y="340" width="230" height="10" fill="#6aa9d6"/>
+  <g id="lidClosed"><polygon points="104,346 346,346 322,310 128,310" fill="#5d9cc9"/><rect x="104" y="336" width="242" height="16" rx="5" fill="#6aa9d6"/></g>
+  ${sparkles('tsp',[[400,500,14],[650,520,12],[560,590,12]])}`,
+ css:`#lidClosed,#shelfBook,#tsp{opacity:0} #scene #book{transition:transform .9s,opacity .3s .7s} .s-book #book{opacity:0} .s-book #shelfBook{opacity:1;transition-delay:.8s} .s-book .gh{opacity:0}
+  .s-lidOpen #lidOpen{opacity:0} .s-lidOpen #lidClosed{opacity:1} .s-lidOpen #tsp{opacity:1;transition-delay:.6s}`,
+ steps:[
+  {say:'地上有好多玩具。先把小恐龙放进玩具箱。',ico:'🦖',t:['toy1','toy2'],mv:{toy1:[-292,-168,-8,.85],toy2:[-420,-208,10,.8]}},
+  {say:'积木和皮球，也放进玩具箱。',ico:'🧱',t:['blocks','ball'],mv:{blocks:[-250,-216,0,.8],ball:[-300,-150,0,.9]}},
+  {say:'把书放回书架上。',ico:'📕',t:['book'],mv:{book:[86,-360,-80,.45]}},
+  {say:'盖上玩具箱。',ico:'📦',t:['lidOpen']},
+ ]});
+
+/* ---- 整理床铺 ---- */
+CH.push({id:'bed',grp:1,name:'整理床铺',ico:'🛏️',card:'#e9e4f6',bg:'#e8dfcd',
+ intro:'起床啦！我们来整理床铺。',good:'床铺整整齐齐，晚上睡觉舒舒服服。',
+ svg:()=>room(450)+win(430,60,220,150)+rug(560,572,280,40,'#dcd3f0','#a99bd3')+`
+  <g><rect x="150" y="90" width="120" height="110" rx="6" fill="#b07a48"/><rect x="160" y="100" width="100" height="90" fill="#e8f4e0"/><ellipse cx="210" cy="160" rx="30" ry="16" fill="#6cc070"/><circle cx="236" cy="140" r="12" fill="#6cc070"/><circle cx="240" cy="137" r="2.5" fill="#222"/></g>
+  ${sh(500,470,360,14)}
+  <rect x="150" y="215" width="46" height="255" rx="12" fill="url(#gWood)"/><rect x="812" y="300" width="36" height="170" rx="9" fill="url(#gWood)"/>
+  <rect x="186" y="402" width="640" height="44" rx="6" fill="url(#gWood)"/><rect x="196" y="446" width="14" height="24" fill="#7a4f2c"/><rect x="796" y="446" width="14" height="24" fill="#7a4f2c"/>
+  <rect x="190" y="346" width="625" height="60" rx="14" fill="#f7f5f0"/><rect x="190" y="346" width="625" height="60" rx="14" fill="url(#gShade)"/>
+  <g id="blanketF"><path d="M330,336H812Q824,336 824,348V436Q824,446 812,446H330Z" fill="#7fb2dd"/><path d="M330,336H812Q824,336 824,348V436Q824,446 812,446H330Z" fill="url(#gShade)"/><path d="M420,336V446M520,336V446M620,336V446M720,336V446" stroke="#a8cdeb" stroke-width="3"/></g>
+  <g id="fold"><rect x="330" y="334" width="66" height="112" rx="4" fill="#fbfaf6"/><rect x="392" y="334" width="6" height="112" fill="#000" opacity=".1"/></g>
+  <rect id="foldZ" x="330" y="334" width="70" height="112" fill="#fff" opacity=".001"/>
+  <g id="blanket"><path d="M300,350Q330,300 380,330Q420,290 470,325Q520,300 560,335Q610,295 650,330Q700,310 740,338Q790,318 830,350L870,520Q840,530 830,500L820,430Q800,440 760,415Q720,450 680,420L620,432Q560,456 520,425Q470,446 430,420Q380,442 340,415Q300,422 292,390Z" fill="#7fb2dd"/>
+   <path d="M300,350Q330,300 380,330Q420,290 470,325Q520,300 560,335Q610,295 650,330Q700,310 740,338Q790,318 830,350L870,520Q840,530 830,500L820,430Q800,440 760,415Q720,450 680,420L620,432Q560,456 520,425Q470,446 430,420Q380,442 340,415Q300,422 292,390Z" fill="url(#gShade)"/>
+   <path d="M380,335Q400,380 380,410M470,330Q500,380 480,420M560,340Q580,390 560,425M650,335Q680,380 660,420M740,342Q760,380 740,410" stroke="#5d93c2" stroke-width="4" fill="none" opacity=".7"/></g>
+  <g id="pillow" class="m"><g transform="translate(560,560)">${sh(0,26,84,8)}<path d="M-70,-18Q-76,-30 -60,-30Q0,-37 60,-30Q76,-30 70,-18Q77,0 70,18Q76,30 60,30Q0,37 -60,30Q-76,30 -70,18Q-77,0 -70,-18Z" fill="#fff"/><path d="M-70,-18Q-76,-30 -60,-30Q0,-37 60,-30Q76,-30 70,-18Q77,0 70,18Q76,30 60,30Q0,37 -60,30Q-76,30 -70,18Q-77,0 -70,-18Z" fill="url(#gShade)"/></g></g>
+  <g id="plush" class="m"><g transform="translate(700,576)">${sh(0,8,36,6)}<ellipse cx="0" cy="-18" rx="28" ry="22" fill="#8bd17c"/><circle cx="24" cy="-40" r="16" fill="#8bd17c"/><circle cx="29" cy="-43" r="3" fill="#222"/><path d="M-26,-16q-16,4 -22,-6" stroke="#8bd17c" stroke-width="9" stroke-linecap="round" fill="none"/><ellipse cx="4" cy="-12" rx="14" ry="11" fill="#e3f6d8"/></g></g>
+  ${sparkles('bsp',[[420,310,14],[640,300,12],[780,320,12]])}`,
+ css:`#blanketF,#fold,#bsp{opacity:0} .s-blanket1 #blanket{opacity:.45} .s-blanket1 #blanketF{opacity:.6} .s-blanket2 #blanket{opacity:0} .s-blanket2 #blanketF{opacity:1}
+  .s-foldZ #fold{opacity:1} .d3 #bsp{opacity:1;transition-delay:.5s}`,
+ steps:[
+  {say:'枕头掉地上了。捡起来，放到床头。',ico:'🛌',t:['pillow'],mv:{pillow:[-290,-245]}},
+  {say:'拉一拉被子，把被子铺平。',ico:'🟦',t:['blanket:2']},
+  {say:'把被子上面翻下来一点。',ico:'↩️',t:['foldZ']},
+  {say:'小恐龙放在枕头旁边。',ico:'🦕',t:['plush'],mv:{plush:[-330,-232]}},
+ ]});
+
+/* ---- 叠衣服 ---- */
+const shirtA='M370,190Q430,228 490,190L560,205L640,280L595,330L560,300L560,540L300,540L300,300L265,330L220,280L300,205Z';
+const fShirt=(x,c)=>`<rect x="${x}" y="199" width="86" height="171" rx="6" fill="${c}"/><rect x="${x}" y="199" width="86" height="171" rx="6" fill="url(#gShade)"/><path d="M${x+20},199Q${x+43},214 ${x+66},199" stroke="${shade(c,.75)}" stroke-width="5" fill="none"/><path d="M${x+4},366H${x+82}" stroke="${shade(c,.8)}" stroke-width="3"/>`;
+CH.push({id:'fold',grp:1,name:'叠衣服',ico:'👚',card:'#f2e6f7',bg:'#efe7f4',
+ intro:'衣服洗干净了，我们来叠衣服！',good:'衣服不皱，放得整整齐齐，穿的时候好找。',
+ svg:()=>`<rect x="-1500" y="-1500" width="2180" height="4000" fill="url(#pQuilt)"/><rect x="640" y="-1500" width="40" height="4000" fill="url(#gSide)"/><rect x="680" y="-1500" width="2000" height="4000" fill="url(#pWood)"/><rect x="-1500" y="-1500" width="2180" height="4000" fill="url(#pNoise)" opacity=".8"/>
+  ${sh(845,370,150,220,.3)}<rect x="700" y="150" width="285" height="425" rx="10" fill="url(#gWood)"/><rect x="712" y="160" width="261" height="405" rx="4" fill="#f3ede2"/><rect x="712" y="160" width="261" height="405" fill="url(#gShade)" opacity=".4"/>
+  ${fShirt(715,'#6cc070')}${fShirt(802,'#9aa5ad')}<rect class="gh" x="889" y="199" width="86" height="171" rx="6" id="slot"/>
+  <rect x="720" y="392" width="120" height="160" rx="8" fill="#3c6ea6"/><rect x="850" y="392" width="120" height="160" rx="8" fill="#e9c46a"/>
+  <g id="sA"><path d="${shirtA}" fill="#4a90d9"/><path d="${shirtA}" fill="url(#gShade)"/><path d="M370,190Q430,246 490,190" stroke="#2f6cae" stroke-width="8" fill="none"/>
+   <g id="wrink" stroke="#2f6cae" stroke-width="4" fill="none" opacity=".75" stroke-linecap="round"><path d="M330,330q30,40 10,90"/><path d="M420,300q40,30 20,80q-20,40 20,90"/><path d="M500,360q-20,40 20,80"/><path d="M260,290q20,10 40,-10"/><path d="M560,250q40,0 50,30"/></g></g>
+  <g id="sB"><path d="M387,201Q430,226 490,190L560,205L640,280L595,330L560,300L560,540L387,540Z" fill="#4a90d9"/><path d="M387,201Q430,226 490,190L560,205L640,280L595,330L560,300L560,540L387,540Z" fill="url(#gShade)"/>
+   <rect x="387" y="199" width="86" height="341" fill="#3f82cb"/><polygon points="392,212 468,214 452,300 400,296" fill="#4a90d9"/><path d="M387,199V540" stroke="#2f6cae" stroke-width="3"/></g>
+  <g id="sC"><rect x="387" y="199" width="86" height="341" rx="4" fill="#3f82cb"/><rect x="387" y="199" width="86" height="341" rx="4" fill="url(#gShade)"/><polygon points="468,212 392,214 408,300 460,296" fill="#4a90d9"/><path d="M387,199V540M473,199V540" stroke="#2f6cae" stroke-width="3"/><path d="M407,199Q430,212 453,199" stroke="#2f6cae" stroke-width="5" fill="none"/></g>
+  <g id="sD" class="m">${fShirt(387,'#4a90d9')}</g>
+  <rect id="leftZ" x="220" y="190" width="167" height="350" fill="#fff" opacity=".001"/><rect id="rightZ" x="473" y="190" width="167" height="350" fill="#fff" opacity=".001"/><rect id="botZ" x="387" y="372" width="86" height="168" fill="#fff" opacity=".001"/>`,
+ css:`#sB,#sC,#sD{opacity:0} .s-sA #wrink{opacity:0} .s-leftZ #sA{opacity:0} .s-leftZ #sB{opacity:1} .s-rightZ #sB{opacity:0} .s-rightZ #sC{opacity:1} .s-botZ #sC{opacity:0} .s-botZ #sD{opacity:1}
+  #slot{opacity:0} .at4 #slot{opacity:1} .d4 #slot{opacity:0}`,
+ steps:[
+  {say:'把衣服铺平，摸一摸，没有皱皱的。',ico:'🖐️',t:['sA']},
+  {say:'把这一边折到中间。',ico:'➡️',t:['leftZ']},
+  {say:'再把那一边折到中间。',ico:'⬅️',t:['rightZ']},
+  {say:'下面往上折一半。',ico:'⬆️',t:['botZ']},
+  {say:'叠好啦！放进抽屉里。',ico:'🗄️',t:['sD'],mv:{sD:[502,0]}},
+ ]});
+
+/* ---- 衣服分类 ---- */
+const tee='M-60,-175Q0,-137 60,-175L130,-160L210,-85L165,-35L130,-65L130,175L-130,175L-130,-65L-165,-35L-210,-85L-130,-160Z';
+function basket(x,c,id,sign){return `<g id="${id}">${sh(x+110,566,130,10)}<ellipse cx="${x+110}" cy="400" rx="118" ry="24" fill="${shade(c,.55)}"/>
+ <g id="${id}c"></g></g>`}
+const basketFront=(x,c)=>`<path d="M${x-8},400L${x+20},560H${x+200}L${x+228},400Q${x+110},428 ${x-8},400Z" fill="${c}"/><path d="M${x-8},400L${x+20},560H${x+200}L${x+228},400Q${x+110},428 ${x-8},400Z" fill="url(#pWeave)"/><path d="M${x-8},400L${x+20},560H${x+200}L${x+228},400Q${x+110},428 ${x-8},400Z" fill="url(#gSide)"/><path d="M${x-10},400Q${x+110},430 ${x+230},400" stroke="${shade(c,.85)}" stroke-width="10" fill="none" stroke-linecap="round"/>`;
+const gar=(id,inner)=>`<g id="${id}" class="m gar"><g transform="translate(500,300) scale(.62)">${inner}</g></g>`;
+CH.push({id:'sort',grp:1,name:'衣服分类',ico:'🧺',card:'#e0eff5',bg:'#e8dfcd',
+ intro:'要洗衣服啦！白色的和彩色的，要分开放。',good:'白衣服不会被染上颜色，洗得干干净净。',
+ svg:()=>room(450)+clock(880,110,44)+frame(60,80,120,100)+`
+  <g>${sh(500,452,120,8)}<rect x="400" y="200" width="200" height="252" rx="14" fill="#f4f6f8"/><rect x="400" y="200" width="200" height="252" rx="14" fill="url(#gSide)"/><rect x="400" y="200" width="200" height="42" rx="14" fill="#e3e8ec"/><circle cx="570" cy="221" r="12" fill="url(#gMetal)"/><rect x="420" y="212" width="70" height="18" rx="4" fill="#9fd3c7"/>
+   <circle cx="500" cy="345" r="74" fill="#cfd6dc"/><circle cx="500" cy="345" r="58" fill="url(#gGlassDark)"/><path d="M462,320Q480,298 510,296" stroke="#fff" stroke-width="7" opacity=".45" fill="none" stroke-linecap="round"/></g>
+  <g><rect x="140" y="250" width="120" height="96" rx="16" fill="#fff" stroke="#cfd6dc" stroke-width="4"/><path d="M${170},280l16,-10h48l16,10l-10,14h-6v38h-48v-38h-6Z" fill="#fff" stroke="#9aa5ad" stroke-width="3" transform="translate(-6,-4)"/></g>
+  <g><rect x="740" y="250" width="120" height="96" rx="16" fill="#fff" stroke="#f4a261" stroke-width="4"/><path d="M770,280l16,-10h48l16,10l-10,14h-6v38h-48v-38h-6Z" fill="url(#pStripe)" transform="translate(-6,-4)"/></g>
+  ${basket(90,'#f2f0ea','basketW')}${basket(690,'#f4a261','basketC')}
+  <g id="b0" class="bin"><path d="M120,404q40,-40 80,-6q30,-30 60,8Z" fill="#fafafa" stroke="#ddd"/></g>
+  <g id="b2" class="bin"><rect x="170" y="380" width="110" height="30" rx="8" fill="#fff" stroke="#ddd"/></g>
+  <g id="b1" class="bin"><path d="M720,404q40,-40 80,-6q30,-30 60,8Z" fill="url(#pStripe)"/></g>
+  <g id="b3" class="bin"><rect x="790" y="378" width="100" height="32" rx="8" fill="url(#pDenim)"/></g>
+  <g id="b4" class="bin"><ellipse cx="740" cy="392" rx="30" ry="12" fill="#e63946"/></g>
+  ${basketFront(90,'#f2f0ea')}${basketFront(690,'#f4a261')}
+  ${gar('g0',`<path d="${tee}" fill="#fbfbfb" stroke="#d8dde0" stroke-width="4"/><path d="${tee}" fill="url(#gShade)"/><path d="M-60,-175Q0,-120 60,-175" stroke="#d8dde0" stroke-width="8" fill="none"/>`)}
+  ${gar('g1',`<path d="${tee}" fill="url(#pStripe)"/><path d="${tee}" fill="url(#gShade)"/><path d="M-60,-175Q0,-120 60,-175" stroke="#fff" stroke-width="8" fill="none"/>`)}
+  ${gar('g2',`<rect x="-170" y="-120" width="340" height="240" rx="14" fill="#fbfbfb" stroke="#d8dde0" stroke-width="4"/><rect x="-170" y="70" width="340" height="16" fill="#e6eaed"/><rect x="-170" y="-120" width="340" height="240" rx="14" fill="url(#gShade)"/>`)}
+  ${gar('g3',`<path d="M-110,-170H110L130,170H25L0,-40L-25,170H-130Z" fill="url(#pDenim)"/><path d="M-110,-170H110L130,170H25L0,-40L-25,170H-130Z" fill="url(#gShade)"/><rect x="-112" y="-170" width="224" height="30" fill="#2f5a8a"/><path d="M-100,-120q30,20 60,0M100,-120q-30,20 -60,0" stroke="#f0c36d" stroke-width="4" fill="none" stroke-dasharray="7 5"/>`)}
+  ${gar('g4',`<path d="M-140,-120H-60V40Q-60,100 -120,100H-170Q-200,100 -200,70Q-200,40 -170,40H-140Z" fill="#e63946"/><path d="M60,-120H140V40Q140,100 80,100H30Q0,100 0,70Q0,40 30,40H60Z" fill="#e63946"/><rect x="-140" y="-120" width="80" height="24" fill="#fff" opacity=".8"/><rect x="60" y="-120" width="80" height="24" fill="#fff" opacity=".8"/>`)}`,
+ css:`.gar,.bin{opacity:0} ${[0,1,2,3,4].map(i=>`.at${i} #g${i}{opacity:1}`).join(' ')} ${[0,1,2,3,4].map(i=>`#scene .d${i} #g${i}{opacity:0;transition:transform .9s,opacity .35s .7s} .d${i} #b${i}{opacity:1;transition-delay:.9s}`).join(' ')}`,
+ steps:[
+  {say:'白色的衣服，放进白色篮子。',ico:'⚪',t:['basketW'],on:S=>S.mv('g0',-300,100,0,.3),wrong:{basketC:'这件是白色的哦，放白色篮子。'}},
+  {say:'彩色的衣服，放进彩色篮子。',ico:'🌈',t:['basketC'],on:S=>S.mv('g1',300,100,0,.3),wrong:{basketW:'这件有颜色，放彩色篮子。'}},
+  {say:'这条毛巾是白色的。放哪里？',ico:'❓',t:['basketW'],on:S=>S.mv('g2',-300,100,0,.3),wrong:{basketC:'毛巾是白色的哦，放白色篮子。'}},
+  {say:'蓝色的裤子，放哪里？',ico:'❓',t:['basketC'],on:S=>S.mv('g3',300,100,0,.3),wrong:{basketW:'裤子是蓝色的，放彩色篮子。'}},
+  {say:'红色的袜子呢？',ico:'❓',t:['basketC'],on:S=>S.mv('g4',300,100,0,.3),wrong:{basketW:'袜子是红色的，放彩色篮子。'}},
+ ]});
+
+/* ---- 摆碗筷 ---- */
+const bowlTop=`<circle r="62" fill="#d9dfe3"/><circle r="60" fill="#fff"/><circle r="52" fill="none" stroke="#6d8fc7" stroke-width="4"/><circle r="44" fill="url(#gPlate)"/><circle r="44" fill="#f3f6f8" opacity=".6"/>`;
+const chop=`<polygon points="-100,-7 100,-4 100,-1 -100,-2" fill="#7a4f2c"/><polygon points="-100,3 100,2 100,5 -100,8" fill="#7a4f2c"/><rect x="-100" y="-7" width="40" height="15" fill="#c1121f" opacity=".7"/>`;
+const cupTop=`<rect x="22" y="-8" width="20" height="16" rx="7" fill="#fff" stroke="#d9dfe3" stroke-width="3"/><circle r="30" fill="#d9dfe3"/><circle r="27" fill="#fff"/><circle r="20" fill="#fde2c4"/>`;
+CH.push({id:'table',grp:1,name:'摆碗筷',ico:'🥢',card:'#fdf0d8',bg:'#c99a66',
+ intro:'快吃饭啦，我们来摆碗筷！',good:'家里人一起坐下吃饭，好开心。',
+ svg:()=>`<rect x="-1500" y="-1500" width="4000" height="1970" fill="url(#pWood)"/><rect x="-1500" y="-1500" width="4000" height="1970" fill="url(#pNoise)"/>
+  <rect x="-1500" y="470" width="4000" height="1500" fill="url(#gCounter)"/><rect x="-1500" y="466" width="4000" height="8" fill="#000" opacity=".15"/>
+  ${[120,560].map(x=>`<rect x="${x}" y="100" width="320" height="330" rx="22" fill="#e8d5b5"/><rect x="${x}" y="100" width="320" height="330" rx="22" fill="url(#pWeave)"/>`).join('')}
+  ${[[0,270],[1,710]].map(([i,x])=>`<circle class="gh gb" id="gb${i+1}" cx="${x}" cy="275" r="64"/><rect class="gh gc" id="gc${i+1}" x="${x+92}" y="190" width="24" height="210" rx="6"/><circle class="gh gu" id="gu${i+1}" cx="${x+125}" cy="148" r="32"/>`).join('')}
+    <g id="bowl1" class="m"><g transform="translate(120,545)">${bowlTop}</g></g><g id="bowl2" class="m"><g transform="translate(250,545)">${bowlTop}</g></g>
+  <g id="ch1" class="m"><g transform="translate(430,515)">${chop}</g></g><g id="ch2" class="m"><g transform="translate(430,575)">${chop}</g></g>
+  <g id="cu1" class="m"><g transform="translate(610,545)">${cupTop}</g></g><g id="cu2" class="m"><g transform="translate(700,545)">${cupTop}</g></g>
+  ${sparkles('tsp',[[270,120,14],[710,120,14],[500,280,12]])}`,
+ css:`.gh{opacity:0} .at0 .gb,.at1 .gc,.at2 .gu{opacity:1} .s-gb1 #gb1,.s-gb2 #gb2,.s-gc1 #gc1,.s-gc2 #gc2,.s-gu1 #gu1,.s-gu2 #gu2{opacity:0} #tsp{opacity:0} .d2 #tsp{opacity:1;transition-delay:.6s}`,
+ steps:[
+  {say:'每个位子放一个碗。',ico:'🥣',t:['gb1','gb2'],on:(S,id)=>id=='gb1'?S.mv('bowl1',150,-270):S.mv('bowl2',460,-270)},
+  {say:'筷子放在碗的右边。',ico:'🥢',t:['gc1','gc2'],on:(S,id)=>id=='gc1'?S.mv('ch1',-56,-220,90):S.mv('ch2',384,-280,90)},
+  {say:'杯子放在上面。',ico:'🥛',t:['gu1','gu2'],on:(S,id)=>id=='gu1'?S.mv('cu1',-215,-397):S.mv('cu2',135,-397)},
+ ]});
+/* ---- 擦桌子 ---- */
+CH.push({id:'wipe',grp:1,name:'擦桌子',ico:'🧽',card:'#e6f4ec',bg:'#e8dfcd',
+ intro:'吃完饭了，我们来擦桌子！',good:'桌子干干净净，吃饭、画画都舒服。',
+ svg:()=>room(450)+win(380,50,240,160)+frame(110,80,140,110)+frame(760,90,120,100,'sun')+`
+  ${sh(500,560,400,14)}
+  <rect x="170" y="418" width="18" height="100" fill="#7a4f2c"/><rect x="812" y="418" width="18" height="100" fill="#7a4f2c"/>
+  <polygon points="150,330 850,330 905,402 95,402" fill="url(#pWood)"/><polygon points="150,330 850,330 905,402 95,402" fill="url(#gShade)" opacity=".4"/>
+  <rect x="95" y="400" width="810" height="20" rx="3" fill="#8a5a33"/><rect x="118" y="420" width="22" height="140" fill="#93613a"/><rect x="860" y="420" width="22" height="140" fill="#93613a"/>
+  <path id="s1" d="M262,356q20,-16 52,-8q30,6 22,20q-10,14 -44,10q-40,-4 -30,-22Z" fill="#f4a261" opacity=".8"/>
+  <path id="s2" d="M480,372q18,-14 50,-6q26,8 14,18q-18,10 -44,6q-30,-6 -20,-18Z" fill="#8d5a3b" opacity=".7"/>
+  <g id="s3"><ellipse cx="700" cy="352" rx="26" ry="9" fill="#fff" opacity=".9"/><ellipse cx="692" cy="350" rx="8" ry="3" fill="#fff"/></g>
+  <g id="crumbs" class="m">${[[590,380],[602,386],[615,378],[625,388],[598,392],[612,394],[635,382]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="${4+i%3}" ry="3" fill="${i%2?'#d4a373':'#b5835a'}"/>`).join('')}</g>
+  <g>${sh(940,580,50,6)}<path d="M902,480H978L968,578H912Z" fill="#9aa5ad"/><path d="M902,480H978L968,578H912Z" fill="url(#gSide)"/><ellipse cx="940" cy="480" rx="38" ry="8" fill="#5c666d"/></g>
+  <g>${sh(95,582,70,7)}<path d="M40,470H150L138,580H52Z" fill="#4f8fbf"/><path d="M40,470H150L138,580H52Z" fill="url(#gSide)"/><ellipse cx="95" cy="470" rx="55" ry="11" fill="#bfe6ff"/><path d="M40,470Q95,420 150,470" stroke="#9aa5ad" stroke-width="4" fill="none"/></g>
+  <g id="rag" class="m"><path d="M70,456Q95,440 128,452L134,500Q120,512 112,500L108,470Q92,466 78,472Z" fill="#ffb4c6"/><path d="M78,460Q100,452 124,458" stroke="#f28aa6" stroke-width="3" fill="none"/></g>
+  ${sparkles('wsp',[[300,345,13],[520,360,12],[700,345,12]])}`,
+ css:`#scene .s-s1 #s1,#scene .s-s2 #s2,#scene .s-s3 #s3{opacity:0;transition:opacity .8s .5s} #wsp{opacity:0} .d3 #wsp{opacity:1;transition-delay:.6s}`,
+ steps:[
+  {say:'拿起湿抹布，拧一拧。',ico:'🧽',t:['rag'],mv:{rag:[150,-120,0,1.1]}},
+  {say:'擦掉桌上脏脏的地方。',ico:'✨',t:['s1','s2','s3'],on:(S,id)=>{const p={s1:[200,-104],s2:[410,-90],s3:[600,-112]}[id];S.mv('rag',p[0],p[1],0,1.1);S.later(500,()=>S.mv('rag',p[0]+30,p[1],8,1.1,.25));S.later(800,()=>S.mv('rag',p[0]-20,p[1],-6,1.1,.25))}},
+  {say:'把碎屑擦到垃圾桶里。',ico:'🗑️',t:['crumbs'],on:S=>{S.mv('rag',500,-84,0,1.1);S.later(700,()=>{S.mv('rag',780,-80,0,1.1);S.mv('crumbs',272,8)});S.later(1500,()=>{S.mv('crumbs',330,150,0,.6);S.op('crumbs',0)})},wait:2600},
+  {say:'洗一洗抹布，放回盆里。',ico:'🪣',t:['rag'],mv:{rag:[0,0]}},
+ ]});
+
+/* ---- 洗碗 ---- */
+CH.push({id:'dish',grp:1,name:'洗碗',ico:'🍽️',card:'#e3eef8',bg:'#dfe5e8',
+ intro:'吃完饭了，我们来洗盘子！',good:'盘子干干净净，下次吃饭又能用啦。',
+ svg:()=>`<rect x="-1500" y="-1500" width="4000" height="1840" fill="url(#pTile)"/>
+  <rect x="-1500" y="-1500" width="4000" height="1590" fill="url(#gWood)"/><path d="M250,0V86M500,0V86M750,0V86" stroke="#7a4f2c" stroke-width="3"/><rect x="230" y="40" width="10" height="30" rx="4" fill="url(#gMetal)"/><rect x="510" y="40" width="10" height="30" rx="4" fill="url(#gMetal)"/>
+  ${win(420,115,260,150,'')}
+  <rect x="-1500" y="330" width="4000" height="112" fill="url(#gCounter)"/><rect x="-1500" y="330" width="4000" height="112" fill="url(#pNoise)"/><rect x="-1500" y="440" width="4000" height="16" fill="#c9c2b7"/>
+  <rect x="-1500" y="456" width="4000" height="1500" fill="#ece6db"/>${[0,1,2,3].map(i=>`<rect x="${12+i*248}" y="470" width="228" height="140" rx="8" fill="#f4efe6" stroke="#ddd4c6" stroke-width="2"/><rect x="${110+i*248}" y="486" width="34" height="8" rx="4" fill="url(#gMetal)"/>`).join('')}
+  <rect x="390" y="346" width="330" height="88" rx="20" fill="#c9d1d6"/><rect x="400" y="352" width="310" height="76" rx="16" fill="url(#gSink)"/><ellipse cx="555" cy="414" rx="12" ry="4" fill="#4b555b"/>
+  <g>${sh(90,388,52,6)}<rect x="44" y="270" width="92" height="118" rx="10" fill="url(#gMetal)"/><ellipse cx="90" cy="270" rx="46" ry="9" fill="#3d454b"/><path d="M44,266Q90,206 140,250" stroke="#b9c3ca" stroke-width="10" fill="none"/></g>
+  <g id="rack">${sh(865,402,110,6)}<rect x="770" y="388" width="190" height="14" rx="4" fill="#b9c3ca"/>
+   <ellipse cx="808" cy="335" rx="11" ry="54" fill="#fff" stroke="#d9dfe3" stroke-width="3"/><ellipse cx="838" cy="335" rx="11" ry="54" fill="#fff" stroke="#d9dfe3" stroke-width="3"/>
+   <g id="rackPlate"><ellipse cx="878" cy="335" rx="11" ry="54" fill="#fff" stroke="#d9dfe3" stroke-width="3"/>${star(900,300,10,'#fff6b0')}</g>
+   ${[780,800,820,840,860,880,900,920,940].map(x=>`<path d="M${x},388V320" stroke="#9aa5ad" stroke-width="3"/>`).join('')}<path d="M772,320H958" stroke="#9aa5ad" stroke-width="4"/></g>
+  <g id="plate" class="m"><g transform="translate(225,388)">${sh(0,10,84,14)}
+   <ellipse rx="78" ry="28" fill="#fbfcfd"/><ellipse rx="78" ry="28" fill="url(#gPlate)"/><ellipse rx="52" ry="17" fill="#eef2f4" stroke="#dde3e6" stroke-width="2"/>
+   <g id="stain"><path d="M-30,-6q20,-12 46,-4q18,8 4,14q-24,8 -44,2q-14,-4 -6,-12Z" fill="#b5652b" opacity=".55"/><ellipse cx="34" cy="-8" rx="10" ry="4" fill="#b5652b" opacity=".5"/></g>
+   <g id="food" class="m">${[[-10,-4],[-4,2],[4,-2],[10,4],[-16,3],[14,-6]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="4" ry="2.4" fill="#fff" stroke="#ccc"/>`).join('')}<ellipse cx="22" cy="2" rx="8" ry="4" fill="#6aa84f"/><rect x="-28" y="-6" width="9" height="6" rx="2" fill="#f08a24"/></g>
+   <g class="bub" id="bub1">${bubbles([[-30,-4,7],[-10,6,9],[20,-6,6]])}</g><g class="bub" id="bub2">${bubbles([[0,-10,8],[34,4,7],[-44,6,6],[12,8,6]])}</g><g class="bub" id="bub3">${bubbles([[-20,-12,9],[44,-4,8],[-50,-2,7],[26,10,9]])}</g>
+   <g id="pshine">${star(-36,-10,9,'#fff')}${star(40,4,7,'#fff')}</g></g></g>
+  <g id="tap"><ellipse cx="560" cy="342" rx="26" ry="7" fill="url(#gMetal)"/><path d="M560,340V232Q560,196 594,196Q624,196 624,232V248" stroke="url(#gMetal)" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M555,336V236" stroke="#fff" stroke-width="3" opacity=".6"/>
+   <g id="lever" class="m" style="transform-origin:50% 100%"><rect x="582" y="290" width="9" height="42" rx="4.5" fill="url(#gMetalV)"/><circle cx="586" cy="290" r="7" fill="url(#gMetal)"/></g><rect x="576" y="326" width="20" height="14" rx="3" fill="url(#gMetal)"/></g>
+  <g id="water"><rect x="617" y="250" width="14" height="150" fill="url(#gWater)"/><line class="flowl" x1="624" y1="252" x2="624" y2="398" stroke="#fff" stroke-width="3" opacity=".8"/>${bubbles([[612,398,5],[636,396,4]])}</g>
+  <g id="sponge" class="m"><rect x="290" y="388" width="66" height="32" rx="7" fill="#f6d04d"/><rect x="290" y="382" width="66" height="12" rx="5" fill="#3f9a5a"/><rect x="290" y="388" width="66" height="32" rx="7" fill="url(#gShade)"/>${[300,315,330,345].map(x=>`<circle cx="${x}" cy="${404+(x%2)*6}" r="2.5" fill="#d9ae2a"/>`).join('')}<g id="sfoam">${bubbles([[300,380,7],[322,376,9],[346,380,7]])}</g></g>
+  <g id="soap" class="m"><path d="M290,340V276Q290,262 304,262H330Q344,262 344,276V340Z" fill="#7fd1a8" opacity=".92"/><path d="M290,340V276Q290,262 304,262H330Q344,262 344,276V340Z" fill="url(#gSide)"/><rect x="306" y="244" width="22" height="20" rx="4" fill="#fff"/><rect x="298" y="290" width="38" height="26" rx="4" fill="#fff" opacity=".7"/></g>
+  ${drops('drip',330,372,4)}`,
+ css:tapCss('s-tap','d6')+`.bub,#pshine,#sfoam,#rackPlate{opacity:0} #scene #food{transition:transform .6s .6s,opacity .4s .9s} .s-plate #food{transform:translate(-14px,70px);opacity:0}
+  .s-soap #sfoam{opacity:1;transition-delay:.9s} .s-plate1 #bub1,.s-plate2 #bub2,.s-plate3 #bub3{opacity:1} .s-plate1 #stain{opacity:.6} .s-plate2 #stain{opacity:.3} .s-plate3 #stain{opacity:0}
+  .d4 .bub{opacity:0;transition-duration:1.2s} .d4 #pshine{opacity:1;transition-delay:.8s} #scene .d5 #plate{opacity:0;transition:transform .9s,opacity .4s .6s} .d5 #rackPlate{opacity:1;transition-delay:.8s}`,
+ steps:[
+  {say:'先把盘子里的剩饭，倒进垃圾桶。',ico:'🗑️',t:['plate'],on:S=>{S.mv('plate',-112,-150,-32);S.later(1800,()=>S.mv('plate',398,12))},wait:2900},
+  {say:'打开水龙头。',ico:'🚰',t:['tap']},
+  {say:'在海绵上挤一点洗洁精。',ico:'🧴',t:['soap'],on:S=>{S.mv('soap',30,30,-60);S.flash('drip',1300);S.later(1300,()=>S.mv('soap',0,0))},wait:2300},
+  {say:'用海绵擦盘子，擦三下。',ico:'🧽',t:['plate:3'],start:S=>S.mv('sponge',300,-14),on:(S,id,n)=>{S.mv('sponge',300+(n%2?30:-30),-10,n%2?10:-10,1,.3);S.later(330,()=>S.mv('sponge',300,-14,0,1,.3))}},
+  {say:'用清水冲干净。',ico:'💧',t:['plate'],start:S=>S.mv('sponge',0,0)},
+  {say:'放到碗架上，晾干。',ico:'🍽️',t:['plate'],on:S=>S.mv('plate',640,-60,70,.6)},
+  {say:'关上水龙头。',ico:'🚰',t:['tap']},
+ ]});
+
+/* ---- 扫地 ---- */
+const dust=(id,x,y)=>`<g id="${id}" class="m dust">${[[0,0,15],[20,6,12],[-18,8,11],[10,-10,9],[-6,16,8],[30,-4,7]].map(([a,b,r])=>`<circle cx="${x+a}" cy="${y+b}" r="${r}" fill="#857b70" opacity=".9"/>`).join('')}<rect x="${x+14}" y="${y-8}" width="22" height="14" fill="#fff" stroke="#ccc" transform="rotate(20 ${x+20} ${y})"/><ellipse cx="${x-16}" cy="${y-4}" rx="4" ry="2.5" fill="#c59a6a"/></g>`;
+const D={d1:[330,470],d2:[560,565],d3:[730,430]},G=[520,505],PAN=[420,505];
+CH.push({id:'sweep',grp:1,name:'扫地',ico:'🧹',card:'#f3ead8',bg:'#e8dfcd',
+ intro:'地上脏了，我们来扫地！',good:'地上干干净净，光脚走也不会脏。',
+ svg:()=>room(300)+win(400,40,220,150)+frame(150,70,120,90,'dino')+`
+  <g>${sh(115,522,60,8)}<path d="M62,370H168L158,522H72Z" fill="#6c757d"/><path d="M62,370H168L158,522H72Z" fill="url(#gSide)"/><ellipse id="bin" cx="115" cy="370" rx="53" ry="12" fill="#343a40"/><rect x="62" y="366" width="106" height="8" rx="4" fill="#868e96"/></g>
+  ${dust('d1',...D.d1)}${dust('d2',...D.d2)}${dust('d3',...D.d3)}
+  <rect id="pileZ" x="${G[0]-50}" y="${G[1]-35}" width="100" height="70" rx="20" fill="#fff" opacity=".001"/>
+  <g id="pan" class="m"><g transform="translate(840,452)"><path d="M-60,-36L-48,18H46L36,-4Z" fill="#e76f51"/><path d="M-60,-36L-48,18H46L36,-4Z" fill="url(#gShade)"/><path d="M-60,-36L-100,-110" stroke="#c4553a" stroke-width="11" stroke-linecap="round"/></g></g>
+  <g id="broom" class="m"><g transform="translate(910,470) rotate(8)"><rect x="-5" y="-280" width="10" height="235" rx="5" fill="#c8955f"/><rect x="-5" y="-280" width="10" height="235" rx="5" fill="url(#gSide)"/>
+   <rect x="-42" y="-56" width="84" height="18" rx="5" fill="#e63946"/><path d="M-44,-40H44L56,0H-56Z" fill="#e0b862"/><path d="M-36,-38L-46,0M-22,-38L-28,0M-8,-38L-10,0M8,-38L10,0M22,-38L28,0M36,-38L46,0" stroke="#b88f3c" stroke-width="2"/></g></g>
+  ${sparkles('fsp',[[330,480,14],[560,560,14],[730,440,12]])}`,
+ css:`#fsp{opacity:0} .d4 #fsp{opacity:1;transition-delay:.6s}`,
+ steps:[
+  {say:'拿出扫把和簸箕。',ico:'🧹',t:['broom'],on:S=>{S.mv('broom',-300,0,-8);S.mv('pan',PAN[0]-840,PAN[1]-452)}},
+  {say:'把垃圾扫到一起。',ico:'🧹',t:['d1','d2','d3'],on:(S,id)=>{const [x,y]=D[id];S.mv('broom',x+40-910,y-470,-8,1,.5);
+    const k={d1:[-10,-4],d2:[12,6],d3:[6,-8]}[id];S.later(450,()=>{S.mv(id,G[0]-x+k[0],G[1]-y+k[1]);S.mv('broom',G[0]+60-910,G[1]-470,-8,1,.8)})}},
+  {say:'扫进簸箕里。',ico:'⬅️',t:['pileZ'],on:S=>{S.mv('broom',G[0]-20-910,G[1]-470,-8);['d1','d2','d3'].forEach((d,i)=>S.mv(d,PAN[0]+10-D[d][0]+i*6,PAN[1]-D[d][1]-i*3))}},
+  {say:'倒进垃圾桶。',ico:'🗑️',t:['bin'],on:S=>{const dx=150-PAN[0],dy=330-PAN[1];S.mv('pan',PAN[0]-840+dx,PAN[1]-452+dy,-40);
+    ['d1','d2','d3'].forEach((d,i)=>{S.mv(d,PAN[0]+10-D[d][0]+dx,PAN[1]-D[d][1]+dy);S.later(900,()=>{S.mv(d,115-D[d][0],400-D[d][1],0,.6);S.op(d,0)})})},wait:2600},
+  {say:'扫把和簸箕，放回原来的地方。',ico:'🏠',t:['broom'],on:S=>{S.mv('broom',0,0);S.mv('pan',0,0)}},
+ ]});
+
+/* ---- 浇花 ---- */
+function plant(i,x,c){const yb=560,top=yb-122;
+ return `<g id="p${i}">${sh(x,yb+2,60,7)}
+  <g id="dr${i}"><path d="M${x-6},${top}Q${x-30},${top-60} ${x-70},${top-20}" stroke="#9aa95a" stroke-width="5" fill="none"/><path d="M${x+6},${top}Q${x+40},${top-50} ${x+66},${top-8}" stroke="#9aa95a" stroke-width="5" fill="none"/><path d="M${x},${top}Q${x+4},${top-70} ${x+24},${top-60}" stroke="#9aa95a" stroke-width="5" fill="none"/>
+   <ellipse cx="${x-64}" cy="${top-14}" rx="18" ry="8" fill="#b7b25e" transform="rotate(50 ${x-64} ${top-14})"/><ellipse cx="${x+60}" cy="${top-4}" rx="18" ry="8" fill="#b7b25e" transform="rotate(-50 ${x+60} ${top-4})"/>
+   <circle cx="${x+28}" cy="${top-50}" r="13" fill="${shade(c,.6)}" opacity=".8"/></g>
+  <g id="ok${i}" class="okp"><path d="M${x},${top}V${top-110}" stroke="#4f9a3f" stroke-width="6"/><path d="M${x-4},${top}Q${x-30},${top-50} ${x-50},${top-80}M${x+4},${top}Q${x+30},${top-40} ${x+52},${top-70}" stroke="#4f9a3f" stroke-width="5" fill="none"/>
+   <ellipse cx="${x-36}" cy="${top-40}" rx="26" ry="11" fill="#5fb54d" transform="rotate(-35 ${x-36} ${top-40})"/><ellipse cx="${x+36}" cy="${top-36}" rx="26" ry="11" fill="#5fb54d" transform="rotate(35 ${x+36} ${top-36})"/><ellipse cx="${x-20}" cy="${top-80}" rx="20" ry="9" fill="#6cc05a" transform="rotate(-50 ${x-20} ${top-80})"/>
+   ${[0,1,2,3,4,5].map(k=>{const a=k*Math.PI/3;return `<circle cx="${(x+18*Math.cos(a)).toFixed(1)}" cy="${(top-118+18*Math.sin(a)).toFixed(1)}" r="13" fill="${c}"/>`}).join('')}<circle cx="${x}" cy="${top-118}" r="11" fill="#ffd166"/>
+   <circle cx="${x-50}" cy="${top-84}" r="10" fill="${c}"/><circle cx="${x+52}" cy="${top-74}" r="10" fill="${c}"/></g>
+  <path d="M${x-58},${yb-110}L${x+58},${yb-110}L${x+44},${yb}L${x-44},${yb}Z" fill="url(#gTerra)"/><rect x="${x-66}" y="${yb-128}" width="132" height="22" rx="5" fill="#d9784d"/><rect x="${x-66}" y="${yb-128}" width="132" height="22" rx="5" fill="url(#gShade)"/>
+  <ellipse cx="${x}" cy="${yb-124}" rx="56" ry="7" fill="#4a2f1d"/>${drops('w'+i,x,top-30,50)}</g>`}
+const PX=[290,500,710];
+CH.push({id:'plant',grp:1,name:'浇花',ico:'🪴',card:'#e2f3dc',bg:'#e8dfcd',
+ intro:'花花口渴了，我们来浇花！',good:'花喝饱了水，长得又高又漂亮。',
+ svg:()=>room(440)+win(300,50,400,230,'#cfe3c4')+`<polygon points="300,280 700,280 860,620 140,620" fill="url(#gSun)"/>
+  <g><rect x="40" y="300" width="70" height="20" rx="6" fill="url(#gMetal)"/><path d="M100,310H122V336" stroke="url(#gMetal)" stroke-width="14" fill="none" stroke-linecap="round"/><circle cx="60" cy="300" r="14" fill="#e63946"/>
+   <g id="stream" class="drops"><rect x="116" y="342" width="12" height="100" fill="url(#gWater)"/></g></g>
+  ${plant(1,PX[0],'#ef476f')}${plant(2,PX[1],'#ffb703')}${plant(3,PX[2],'#9b5de5')}
+  <g id="can" class="m"><g transform="translate(880,520)">${sh(0,46,70,8)}<path d="M40,6L102,-52L108,-46L52,20Z" fill="#2d7a52"/><ellipse cx="106" cy="-50" rx="9" ry="14" fill="#5cbf8c" transform="rotate(-45 106 -50)"/>
+   <rect x="-48" y="-40" width="96" height="84" rx="18" fill="url(#gCan)"/><rect x="-48" y="-40" width="96" height="84" rx="18" fill="url(#gSide)"/><path d="M-38,-40Q0,-90 38,-40" stroke="#2d7a52" stroke-width="11" fill="none"/><ellipse cx="0" cy="-40" rx="30" ry="6" fill="#1f5c3c"/></g></g>`,
+ css:`#scene .okp{opacity:0;transform:scale(.85);transform-box:fill-box;transform-origin:50% 100%;transition:opacity .8s 1.2s,transform .9s 1.2s}
+  ${[1,2,3].map(i=>`.s-p${i} #ok${i}{opacity:1;transform:none} .s-p${i} #dr${i}{opacity:0;transition-delay:1.2s}`).join(' ')}`,
+ steps:[
+  {say:'拿起水壶，装一点水。',ico:'🚿',t:['can'],on:S=>{S.mv('can',-770,-60);S.later(800,()=>S.flash('stream',1500))},wait:2600},
+  {say:'给每一盆花浇水，慢慢倒。',ico:'💧',t:['p1','p2','p3'],on:(S,id)=>{const x=PX[+id[1]-1];S.mv('can',x-1000,-150,28);S.later(400,()=>S.flash('w'+id[1],1500))}},
+  {say:'水壶放回去。',ico:'🏠',t:['can'],mv:{can:[0,0]}},
+ ]});
+
+/* ---- 倒垃圾 ---- */
+CH.push({id:'trash',grp:1,name:'倒垃圾',ico:'🗑️',card:'#e7efe2',bg:'#e8dfcd',
+ intro:'垃圾桶满了，我们去倒垃圾！',good:'家里不臭了，干干净净的。',
+ svg:()=>room(470)+clock(470,160,44)+frame(80,110,120,120)+`
+  <g><rect x="650" y="96" width="250" height="374" fill="url(#gSky)"/><rect x="650" y="330" width="250" height="140" fill="#9cc98a"/><path d="M700,470L740,330H800L850,470Z" fill="#d8d2c8"/>
+   <g id="bigbin"><rect x="728" y="300" width="96" height="120" rx="8" fill="url(#gGreenBin)"/><circle cx="742" cy="424" r="9" fill="#333"/><circle cx="810" cy="424" r="9" fill="#333"/>
+    <rect id="lidC" x="722" y="290" width="108" height="16" rx="5" fill="#2a6f40"/><polygon id="lidO" points="722,300 830,300 840,210 732,226" fill="#2a6f40"/></g>
+   <rect x="636" y="84" width="278" height="12" fill="#e9e2d3"/><rect x="636" y="84" width="14" height="390" fill="#e9e2d3"/><rect x="900" y="84" width="14" height="390" fill="#e9e2d3"/></g>
+  <g id="door" class="m" style="transform-origin:0% 50%"><rect x="650" y="96" width="250" height="374" fill="#b07a48"/><rect x="650" y="96" width="250" height="374" fill="url(#gSide)"/><rect x="676" y="122" width="198" height="140" rx="6" fill="none" stroke="#93613a" stroke-width="6"/><rect x="676" y="290" width="198" height="150" rx="6" fill="none" stroke="#93613a" stroke-width="6"/><circle cx="872" cy="290" r="11" fill="url(#gMetal)"/></g>
+  ${sh(325,544,110,10)}
+  <ellipse cx="325" cy="300" rx="92" ry="18" fill="#3d454b"/>
+  <g id="bag" class="m"><path d="M245,300Q240,450 255,520H395Q410,450 405,300Z" fill="url(#gBag)"/>
+   <g id="bagOpen"><path d="M240,302Q262,250 290,282Q300,240 330,272Q350,236 372,280Q395,256 410,302Z" fill="url(#gBag)"/><path d="M280,276l18,-30l20,24Z" fill="#ffd166"/><rect x="330" y="244" width="30" height="36" fill="#e9c46a" transform="rotate(15 345 262)"/><ellipse cx="305" cy="282" rx="18" ry="8" fill="#9aa5ad"/></g>
+   <g id="bagTied"><path d="M250,302Q290,280 325,268Q360,280 400,302Z" fill="url(#gBag)"/><path d="M325,270Q300,236 312,226Q325,250 338,226Q350,236 325,270Z" fill="#dfe3e8" stroke="#bcc3ca" stroke-width="2"/></g></g>
+  <path id="can" d="M232,300L248,540H402L418,300Q325,326 232,300Z" fill="url(#gMetal)"/><rect x="292" y="520" width="66" height="14" rx="5" fill="#495057"/>
+  <g id="bagNew"><path d="M232,300Q325,326 418,300L414,318Q325,342 236,318Z" fill="#f4f5f7"/></g>
+  ${sparkles('gsp',[[260,280,12],[390,280,12],[325,250,10]])}`,
+ css:`#bagTied,#lidO,#bagNew,#gsp{opacity:0} .s-bag #bagOpen{opacity:0} .s-bag #bagTied{opacity:1} .s-door #door{transform:scaleX(.12)} .at4 #door{transform:none}
+  .lidup #lidO{opacity:1} .lidup #lidC{opacity:0} #scene .d3 #bag{opacity:0;transition:transform .9s,opacity .4s .7s} .s-can #bagNew{opacity:1} .s-can #gsp{opacity:1;transition-delay:.6s}`,
+ steps:[
+  {say:'垃圾满了。把垃圾袋口扎起来。',ico:'🎀',t:['bag']},
+  {say:'把垃圾袋提出来。',ico:'⬆️',t:['bag'],mv:{bag:[0,-180]}},
+  {say:'打开门，走到外面。',ico:'🚪',t:['door'],on:S=>S.later(700,()=>S.mv('bag',230,-110,0,.9))},
+  {say:'把垃圾扔进大垃圾桶。',ico:'🗑️',t:['bigbin'],on:S=>{S.add('lidup');S.mv('bag',450,-170,0,.4);S.later(1500,()=>S.rm('lidup'))},wait:2400},
+  {say:'回家，套上新的垃圾袋。',ico:'🛍️',t:['can'],start:S=>{}},
+ ]});
+const KID_BASE=`${sh(500,540,80,10)}
+   <rect x="463" y="340" width="33" height="190" rx="14" fill="url(#gSkin)"/><rect x="504" y="340" width="33" height="190" rx="14" fill="url(#gSkin)"/>
+   <ellipse cx="476" cy="533" rx="22" ry="10" fill="#eab48f"/><ellipse cx="524" cy="533" rx="22" ry="10" fill="#eab48f"/>
+   <rect x="428" y="222" width="26" height="150" rx="13" fill="url(#gSkin)"/><rect x="546" y="222" width="26" height="150" rx="13" fill="url(#gSkin)"/>
+   <circle cx="441" cy="376" r="14" fill="#eab48f"/><circle cx="559" cy="376" r="14" fill="#eab48f"/>
+   <rect x="452" y="214" width="96" height="134" rx="24" fill="#fbfbfb"/><rect x="456" y="330" width="88" height="50" rx="12" fill="#dfe8f2"/>
+   <rect x="487" y="190" width="26" height="30" fill="#e5ac86"/>
+   <ellipse cx="449" cy="148" rx="10" ry="14" fill="#eab48f"/><ellipse cx="551" cy="148" rx="10" ry="14" fill="#eab48f"/>
+   <ellipse cx="500" cy="145" rx="52" ry="58" fill="url(#gSkin)"/>
+   <path d="M448,140Q446,84 500,84Q554,84 552,140Q542,108 514,106Q484,116 458,112Q452,124 448,140Z" fill="#3b2a20"/>
+   <circle cx="481" cy="148" r="6" fill="#3b2a20"/><circle cx="519" cy="148" r="6" fill="#3b2a20"/><circle cx="483" cy="146" r="2" fill="#fff"/><circle cx="521" cy="146" r="2" fill="#fff"/>
+   <path d="M486,172Q500,184 514,172" stroke="#b8615b" stroke-width="4" fill="none" stroke-linecap="round"/>
+   <circle cx="468" cy="166" r="8" fill="#f4a09a" opacity=".45"/><circle cx="532" cy="166" r="8" fill="#f4a09a" opacity=".45"/>`;
+const KID_SOCKS=`<rect x="464" y="492" width="31" height="40" rx="10" fill="#fff"/><rect x="505" y="492" width="31" height="40" rx="10" fill="#fff"/><ellipse cx="476" cy="534" rx="23" ry="11" fill="#fff"/><ellipse cx="524" cy="534" rx="23" ry="11" fill="#fff"/><rect x="464" y="496" width="31" height="6" fill="#f4a261"/><rect x="505" y="496" width="31" height="6" fill="#f4a261"/>`;
+const KID_JEANS=`<rect x="458" y="332" width="84" height="22" rx="6" fill="#335f92"/><rect x="460" y="340" width="38" height="170" rx="8" fill="url(#pDenim)"/><rect x="502" y="340" width="38" height="170" rx="8" fill="url(#pDenim)"/>
+   <path d="M479,350V505M521,350V505" stroke="#f0c36d" stroke-width="2" stroke-dasharray="5 4"/><circle cx="500" cy="343" r="4" fill="#e9c46a"/>`;
+const KID_SHIRT=`<rect x="424" y="216" width="36" height="62" rx="12" fill="#e63946"/><rect x="540" y="216" width="36" height="62" rx="12" fill="#e63946"/>
+   <rect x="448" y="212" width="104" height="142" rx="22" fill="#e63946"/><rect x="448" y="212" width="104" height="142" rx="22" fill="url(#gSide)"/>
+   <path d="M484,212Q500,228 516,212" stroke="#b72a35" stroke-width="5" fill="none"/>
+   <ellipse cx="500" cy="285" rx="28" ry="20" fill="#6cc070"/><circle cx="516" cy="275" r="11" fill="#6cc070"/><circle cx="519" cy="273" r="2.5" fill="#222"/>`;
+const KID_PJ=`<rect x="422" y="216" width="36" height="158" rx="13" fill="url(#pStar)"/><rect x="542" y="216" width="36" height="158" rx="13" fill="url(#pStar)"/>
+   <rect x="446" y="210" width="108" height="150" rx="24" fill="url(#pStar)"/><rect x="460" y="350" width="38" height="168" rx="10" fill="url(#pStar)"/><rect x="502" y="350" width="38" height="168" rx="10" fill="url(#pStar)"/>
+   <rect x="446" y="210" width="108" height="150" rx="24" fill="url(#gSide)"/><path d="M500,222V352" stroke="#7fa9d6" stroke-width="3"/><circle cx="500" cy="250" r="4" fill="#fff"/><circle cx="500" cy="285" r="4" fill="#fff"/><circle cx="500" cy="320" r="4" fill="#fff"/>`;
+const KID_SHOES=`<path d="M452,528Q454,518 470,518L492,520Q504,524 504,540L450,544Q446,536 452,528Z" fill="#3a86ff"/><path d="M496,520L518,518Q534,518 548,528Q554,536 550,544L496,540Q496,524 496,520Z" fill="#3a86ff"/>
+   <rect x="448" y="540" width="58" height="8" rx="4" fill="#fff"/><rect x="494" y="540" width="58" height="8" rx="4" fill="#fff"/><g id="strap"><rect x="462" y="522" width="30" height="9" rx="3" fill="#ffd166"/><rect x="508" y="522" width="30" height="9" rx="3" fill="#ffd166"/></g>`;
+/* ================= 一天里的新关卡 ================= */
+const byId=id=>CH.findIndex(c=>c.id===id);
+function bedBase(){return `${sh(500,470,360,14)}
+ <rect x="150" y="215" width="46" height="255" rx="12" fill="url(#gWood)"/><rect x="812" y="300" width="36" height="170" rx="9" fill="url(#gWood)"/>
+ <rect x="186" y="402" width="640" height="44" rx="6" fill="url(#gWood)"/><rect x="196" y="446" width="14" height="24" fill="#7a4f2c"/><rect x="796" y="446" width="14" height="24" fill="#7a4f2c"/>
+ <rect x="190" y="346" width="625" height="60" rx="14" fill="#f7f5f0"/><rect x="190" y="346" width="625" height="60" rx="14" fill="url(#gShade)"/>
+ ${sh(90,452,60,6)}<rect x="36" y="336" width="108" height="16" rx="5" fill="#c18d5a"/><rect x="42" y="350" width="96" height="100" rx="4" fill="url(#gWood)"/><rect x="52" y="364" width="76" height="30" rx="4" fill="none" stroke="#8a5a33" stroke-width="3"/><circle cx="90" cy="379" r="4" fill="#e9d3a6"/>`}
+const blanketPath='M292,332Q330,312 384,322Q560,300 812,330Q826,332 826,346V438Q826,448 814,448H302Q288,440 292,332Z';
+function kidLie(id){return `<g id="${id}"><ellipse cx="262" cy="336" rx="74" ry="26" fill="#fff"/><ellipse cx="262" cy="336" rx="74" ry="26" fill="url(#gShade)"/>
+ <circle cx="262" cy="312" r="36" fill="url(#gSkin)"/><path d="M228,306Q226,270 262,270Q298,270 298,304Q286,286 262,288Q240,290 228,306Z" fill="#3b2a20"/>
+ <path d="M246,314q7,5 14,0M268,314q7,5 14,0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M258,330q5,3 10,0" stroke="#b8615b" stroke-width="3" fill="none"/>
+ <path d="${blanketPath}" fill="#7fb2dd"/><path d="${blanketPath}" fill="url(#gShade)"/><path d="M296,334Q330,316 384,326L390,356Q340,350 300,362Z" fill="#fbfaf6"/>
+ <path d="M500,322Q560,300 640,318" stroke="#a8cdeb" stroke-width="4" fill="none"/></g>`}
+
+/* ---- 起床 ---- */
+CH.push({id:'wake',grp:0,name:'起床',ico:'⏰',bg:'#e8dfcd',
+ intro:'天亮啦，该起床了！',good:'早早起床，精神好，有时间做好每件事。',
+ svg:()=>room(450)+win(430,60,220,150)+frame(700,90,110,90,'sun')+`  <g id="curtains"><g id="curtL" class="m"><rect x="418" y="32" width="124" height="216" rx="6" fill="#e9b7a0"/><rect x="418" y="32" width="124" height="216" rx="6" fill="url(#gFold)"/></g>
+   <g id="curtR" class="m"><rect x="538" y="32" width="124" height="216" rx="6" fill="#e9b7a0"/><rect x="538" y="32" width="124" height="216" rx="6" fill="url(#gFold)"/></g></g>
+`+bedBase()+kidLie('kidLie')+`
+  <g id="kidSit"><path d="M384,360Q560,340 812,346Q826,348 826,360V438Q826,448 814,448H384Z" fill="#7fb2dd"/><path d="M384,360Q560,340 812,346Q826,348 826,360V438Q826,448 814,448H384Z" fill="url(#gShade)"/>
+   <rect x="282" y="140" width="22" height="120" rx="11" fill="url(#pStar)" transform="rotate(-14 293 250)"/><rect x="376" y="140" width="22" height="120" rx="11" fill="url(#pStar)" transform="rotate(14 387 250)"/>
+   <circle cx="270" cy="140" r="12" fill="#eab48f"/><circle cx="410" cy="140" r="12" fill="#eab48f"/>
+   <rect x="296" y="236" width="92" height="140" rx="24" fill="url(#pStar)"/><rect x="296" y="236" width="92" height="140" rx="24" fill="url(#gSide)"/>
+   <circle cx="342" cy="196" r="42" fill="url(#gSkin)"/><path d="M302,190Q300,150 342,150Q384,150 382,190Q372,166 344,168Q316,170 302,190Z" fill="#3b2a20"/>
+   <path d="M322,196q6,-5 12,0M350,196q6,-5 12,0" stroke="#3b2a20" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="342" cy="218" rx="8" ry="10" fill="#9d3b44"/>
+   <circle cx="320" cy="210" r="7" fill="#f4a09a" opacity=".5"/><circle cx="364" cy="210" r="7" fill="#f4a09a" opacity=".5"/></g>
+  <g id="alarm"><g id="alarmIn" style="transform-box:fill-box;transform-origin:50% 100%"><path d="M72,330l-8,10M108,330l8,10" stroke="#555" stroke-width="5" stroke-linecap="round"/>
+   <circle cx="72" cy="288" r="10" fill="#ffd166"/><circle cx="108" cy="288" r="10" fill="#ffd166"/><circle cx="90" cy="310" r="27" fill="#e63946"/><circle cx="90" cy="310" r="27" fill="url(#gShade)"/>
+   <circle cx="90" cy="310" r="20" fill="#fffdf6"/><path d="M90,310V296M90,310l10,5" stroke="#333" stroke-width="3" stroke-linecap="round"/><circle cx="90" cy="310" r="20" fill="url(#gGlass)"/></g>
+   <g id="rings" stroke="#ffb703" stroke-width="4" fill="none" stroke-linecap="round"><path d="M52,292q-10,16 0,32"/><path d="M40,284q-14,24 0,48"/><path d="M128,292q10,16 0,32"/><path d="M140,284q14,24 0,48"/></g></g>
+  <g id="slippers" class="m"><ellipse cx="420" cy="575" rx="30" ry="13" fill="#f4a6c0"/><ellipse cx="480" cy="580" rx="30" ry="13" fill="#f4a6c0"/><path d="M402,570q18,-14 36,0M462,575q18,-14 36,0" stroke="#e07a9e" stroke-width="8" fill="none"/></g>
+  <rect id="dark" x="-1500" y="-1500" width="4000" height="4000" fill="#1b2340" pointer-events="none"/>
+  ${sparkles('wsp',[[540,150,14],[480,120,10],[600,110,12]])}`,
+ init:S=>S.add('ringing'),
+ css:`@keyframes shake{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}} .ringing #alarmIn{animation:shake .14s linear infinite} .s-alarm #rings{opacity:0}
+  #kidSit,#wsp{opacity:0} .s-kidLie #kidLie{opacity:0} .s-kidLie #kidSit{opacity:1} #dark{opacity:.42;transition:opacity 1.6s} .s-curtains #dark{opacity:0} .s-curtains #wsp{opacity:1;transition-delay:1s}`,
+ steps:[
+  {say:'闹钟响了，按一下关掉。',ico:'⏰',t:['alarm'],on:S=>S.rm('ringing')},
+  {say:'坐起来，伸个懒腰。',ico:'🙆',t:['kidLie']},
+  {say:'拉开窗帘，让阳光进来。',ico:'🪟',t:['curtains'],on:S=>{S.mv('curtL',-100,0,0,1);S.mv('curtR',100,0,0,1)}},
+  {say:'穿上拖鞋，下床啦！',ico:'🩴',t:['slippers'],mv:{slippers:[-90,-90]}},
+ ]});
+
+/* ---- mirror face for 梳头 / 擤鼻涕 ---- */
+function mirrorFace(extra=''){return `<g id="face">
+ <path d="M380,238Q390,206 450,204L550,204Q610,206 620,238Z" fill="#4a90d9"/><rect x="482" y="186" width="36" height="30" fill="#e5ac86"/>
+ <ellipse cx="430" cy="134" rx="13" ry="18" fill="#eab48f"/><ellipse cx="570" cy="134" rx="13" ry="18" fill="#eab48f"/>
+ <ellipse cx="500" cy="128" rx="70" ry="80" fill="url(#gSkin)"/>
+ <path d="M428,122Q426,44 500,44Q574,44 572,122Q560,82 522,80Q486,92 446,90Q434,100 428,122Z" fill="#3b2a20"/>
+ <ellipse cx="472" cy="128" rx="9" ry="10" fill="#fff"/><circle cx="473" cy="129" r="6" fill="#3b2a20"/><circle cx="475" cy="126" r="2" fill="#fff"/>
+ <ellipse cx="528" cy="128" rx="9" ry="10" fill="#fff"/><circle cx="529" cy="129" r="6" fill="#3b2a20"/><circle cx="531" cy="126" r="2" fill="#fff"/>
+ <path d="M496,140Q500,156 506,150" stroke="#cf8f6c" stroke-width="3" fill="none"/>
+ <circle cx="458" cy="158" r="10" fill="#f4a09a" opacity=".45"/><circle cx="542" cy="158" r="10" fill="#f4a09a" opacity=".45"/>
+ <path id="mN" d="M486,176Q500,180 514,176" stroke="#b8615b" stroke-width="4" fill="none" stroke-linecap="round"/>
+ <path id="mS" d="M478,170Q500,196 522,170Z" fill="#c4535d" stroke="#b8615b" stroke-width="3" stroke-linejoin="round"/>
+ ${extra}${sparkles('fsp',[[420,70,12],[580,80,10],[590,190,9]])}</g>`}
+
+/* ---- 梳头 ---- */
+CH.push({id:'hair',grp:0,name:'梳头',ico:'💇',bg:'#cfe0e6',
+ intro:'头发乱乱的，我们来梳头！',good:'头发整整齐齐，看起来真精神。',
+ svg:()=>bathroom(mirrorFace(`<g fill="#3b2a20"><path id="h1" d="M438,96l-36,-20l28,0l-20,-26l30,16l0,-22l14,34Z"/><path id="h2" d="M486,52l-8,-36l16,20l10,-28l6,30l18,-18l-10,36Z"/><path id="h3" d="M556,90l34,-22l-14,26l30,-2l-26,18l24,10l-40,-2Z"/></g>
+  <rect id="hairZ" x="420" y="20" width="160" height="96" fill="#fff" opacity=".001"/>`))+bathFaucet()+`
+  <g id="comb" class="m"><rect x="590" y="282" width="100" height="16" rx="5" fill="#e76f51"/><g stroke="#e76f51" stroke-width="4">${[0,1,2,3,4,5,6,7,8,9,10].map(i=>`<path d="M${596+i*8.6},298v14"/>`).join('')}</g><rect x="590" y="282" width="100" height="6" rx="3" fill="#fff" opacity=".3"/></g>`,
+ css:tapCss('won')+`#mS,#fsp{opacity:0} .s-face #mN{opacity:0} .s-face #mS,.s-face #fsp{opacity:1}`,
+ steps:[
+  {say:'拿起梳子。',ico:'🪮',t:['comb'],mv:{comb:[-140,-215,-10]}},
+  {say:'从上往下，轻轻梳三下。',ico:'⬇️',t:['hairZ:3'],on:(S,id,n)=>{const x=-140+(n-2)*45;S.mv('comb',x,-235,-10,1,.25);S.later(260,()=>{S.mv('comb',x,-190,-10,1,.35);S.op('h'+n,0)})}},
+  {say:'照照镜子，头发整整齐齐！',ico:'😊',t:['face']},
+  {say:'梳子放回去。',ico:'🏠',t:['comb'],mv:{comb:[0,0]}},
+ ]});
+
+/* ---- 擤鼻涕 ---- */
+CH.push({id:'nose',grp:0,name:'擤鼻涕',ico:'🤧',bg:'#cfe0e6',
+ intro:'流鼻涕了，我们自己擦干净！',good:'鼻子通通的，呼吸舒服，也不会把细菌传给别人。',
+ svg:()=>bathroom(mirrorFace(`<path id="drip2" d="M488,150q-6,14 -1,24q6,-6 1,-24Z" fill="#cfeaf7" stroke="#9fcfe6" stroke-width="2"/><path id="drip3" d="M512,150q6,12 1,20q-5,-6 -1,-20Z" fill="#cfeaf7" stroke="#9fcfe6" stroke-width="2"/>`))+bathFaucet()+`
+  <g id="bin"><path d="M206,256H256L250,302H212Z" fill="#9aa5ad"/><path d="M206,256H256L250,302H212Z" fill="url(#gSide)"/><ellipse cx="231" cy="256" rx="25" ry="6" fill="#5c666d"/></g>
+  <g><rect x="606" y="258" width="96" height="44" rx="6" fill="#8ecae6"/><rect x="606" y="258" width="96" height="44" rx="6" fill="url(#gSide)"/><ellipse cx="654" cy="260" rx="24" ry="5" fill="#2d5f7a"/>${[0,1,2].map(i=>`<circle cx="${620+i*34}" cy="282" r="6" fill="#fff" opacity=".6"/>`).join('')}</g>
+  <g id="tis" class="m"><path d="M636,262Q630,236 646,226Q654,240 660,224Q676,236 670,262Z" fill="#fff" stroke="#e3e8ea" stroke-width="2"/></g>`,
+ css:tapCss('won')+`#mS,#fsp{opacity:0} .blown #drip2,.blown #drip3{opacity:0} .blown #mN{opacity:0} .blown #mS{opacity:1}`,
+ steps:[
+  {say:'抽一张纸巾。',ico:'🧻',t:['tis'],mv:{tis:[0,-40]}},
+  {say:'用纸巾捂住鼻子，轻轻擤一擤。',ico:'👃',t:['face'],on:S=>{S.mv('tis',-152,-95,0,1.4);S.later(1200,()=>S.add('blown'));S.later(1600,()=>S.mv('tis',-110,-20,25,.8))},wait:2600},
+  {say:'纸巾扔进垃圾桶。',ico:'🗑️',t:['bin'],on:S=>{S.mv('tis',-424,10,0,.5);S.later(900,()=>S.op('tis',0))}},
+  {say:'最后，洗洗手。',ico:'🧼',t:['tap'],on:S=>{S.add('won');S.later(1800,()=>S.rm('won'))},wait:2400},
+ ]});
+
+/* ---- 吃饭 ---- */
+const rice=`${[[-30,-20],[-10,-35],[15,-25],[35,-5],[20,20],[-5,30],[-30,15],[0,0],[-45,-2],[45,-30],[10,45],[-20,-50]].map(([x,y],i)=>`<ellipse cx="${x}" cy="${y}" rx="6" ry="3.5" transform="rotate(${i*37} ${x} ${y})" fill="#fff" stroke="#e8e2d4"/>`).join('')}`;
+CH.push({id:'eat',grp:1,name:'吃饭',ico:'🍚',bg:'#c99a66',
+ intro:'吃饭啦！洗过手，坐好再吃。',good:'好好吃饭，长得高高的，有力气玩。',
+ svg:()=>`<rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#pWood)"/><rect x="-1500" y="-1500" width="4000" height="4000" fill="url(#pNoise)"/>
+  <rect x="140" y="60" width="720" height="510" rx="34" fill="#f3e3c3"/><rect x="140" y="60" width="720" height="510" rx="34" fill="url(#pWeave)"/>
+  <g id="plate" class="m"><g transform="translate(270,200)"><circle r="82" fill="#dde3e6"/><circle r="80" fill="#fff"/><circle r="60" fill="url(#gPlate)"/>
+   <g id="v1"><circle cx="-22" cy="-8" r="16" fill="#3f8f3a"/><circle cx="-8" cy="-18" r="14" fill="#4fa548"/><circle cx="-34" cy="-22" r="12" fill="#5fb554"/><rect x="-26" y="6" width="10" height="22" rx="4" fill="#9ccf7a"/></g>
+   <g id="v2"><ellipse cx="26" cy="18" rx="30" ry="22" fill="#fff" stroke="#eee"/><circle cx="30" cy="16" r="12" fill="#ffb703"/></g></g></g>
+  <g id="bowl" class="m"><g transform="translate(450,330)"><circle r="96" fill="#d4dade"/><circle r="93" fill="#fff"/><circle r="84" fill="none" stroke="#6d8fc7" stroke-width="5"/><circle r="74" fill="url(#gPlate)"/>
+   <g id="rice" class="m"><circle r="64" fill="#fffdf6"/><circle r="64" fill="url(#gPlate)" opacity=".5"/>${rice}</g></g></g>
+  <g id="spoon" class="m"><ellipse cx="610" cy="300" rx="24" ry="32" fill="url(#gMetal)"/><ellipse cx="610" cy="300" rx="17" ry="24" fill="#e9eef2"/><rect x="604" y="328" width="12" height="150" rx="6" fill="url(#gMetal)"/></g>
+  <g id="cup" class="m"><g transform="translate(700,170)"><rect x="34" y="-10" width="26" height="20" rx="9" fill="#fff" stroke="#d9dfe3" stroke-width="3"/><circle r="46" fill="#d9dfe3"/><circle r="43" fill="#fff"/><g id="milk" class="m"><circle r="35" fill="#fffaf0"/><circle r="35" fill="url(#gPlate)" opacity=".4"/></g></g></g>
+  <g id="napkin" class="m"><rect x="680" y="390" width="100" height="100" rx="6" fill="#cde7f4" transform="rotate(12 730 440)"/><path d="M684,418L774,432" stroke="#a7d0e6" stroke-width="3" transform="rotate(12 730 440)"/></g>`,
+ steps:[
+  {say:'用勺子吃饭，一口一口吃。',ico:'🥄',t:['bowl:3'],on:(S,id,n)=>{S.mv('spoon',-150,40,0,1,.4);S.later(450,()=>{S.mv('spoon',-140,330,0,1.4,.5);S.mv('rice',0,0,0,[.82,.6,.36][n-1])});S.later(1100,()=>S.mv('spoon',0,0,0,1,.5))}},
+  {say:'再吃一点青菜和鸡蛋。',ico:'🥦',t:['plate:2'],on:(S,id,n)=>{S.mv('spoon',-330,-100,0,1,.4);S.later(450,()=>{S.mv('spoon',-160,330,0,1.4,.5);S.op('v'+n,0)});S.later(1100,()=>S.mv('spoon',0,0,0,1,.5))}},
+  {say:'喝一口牛奶。',ico:'🥛',t:['cup'],on:S=>{S.mv('cup',-150,330,0,1.4);S.later(1000,()=>{S.mv('cup',0,0);S.mv('milk',0,0,0,.6)})},wait:2300},
+  {say:'吃完了，用纸巾擦擦嘴。',ico:'🧻',t:['napkin'],on:S=>{S.mv('napkin',-200,200,0,1.5);S.later(1100,()=>S.mv('napkin',40,40,40,.6))},wait:2300},
+  {say:'把碗和盘子送到厨房去。',ico:'🍽️',t:['bowl','plate'],on:(S,id)=>{S.mv(id,700,-40,0,.6);S.later(800,()=>S.op(id,0))}},
+ ]});
+
+/* ---- 出门 / 回家 (门口) ---- */
+const JACKET=`<rect x="418" y="214" width="40" height="160" rx="14" fill="#ffc83d"/><rect x="542" y="214" width="40" height="160" rx="14" fill="#ffc83d"/>
+ <rect x="444" y="206" width="112" height="152" rx="24" fill="#ffd23f"/><rect x="444" y="206" width="112" height="152" rx="24" fill="url(#gSide)"/>
+ <path d="M500,212V356" stroke="#c99a1e" stroke-width="4"/><path d="M478,208L500,232L522,208" fill="#f4b92a" stroke="#c99a1e" stroke-width="2"/><rect x="456" y="300" width="28" height="22" rx="4" fill="#f4b92a"/><rect x="516" y="300" width="28" height="22" rx="4" fill="#f4b92a"/>
+ <rect x="418" y="356" width="40" height="14" rx="6" fill="#e9ad1c"/><rect x="542" y="356" width="40" height="14" rx="6" fill="#e9ad1c"/>`;
+function entry(){return room(470)+frame(110,40,120,100)+clock(600,150,38)+`
+ <g><rect x="680" y="96" width="230" height="374" fill="url(#gSky)"/><rect x="680" y="330" width="230" height="140" fill="#9cc98a"/><path d="M720,470L760,330H820L870,470Z" fill="#d8d2c8"/><circle cx="860" cy="290" r="30" fill="#6fa85e"/><rect x="856" y="300" width="8" height="40" fill="#7a5a3a"/>
+  <rect x="666" y="84" width="258" height="12" fill="#e9e2d3"/><rect x="666" y="84" width="14" height="390" fill="#e9e2d3"/><rect x="910" y="84" width="14" height="390" fill="#e9e2d3"/></g>
+ <g id="door" class="m" style="transform-origin:0% 50%"><rect x="680" y="96" width="230" height="374" fill="#b07a48"/><rect x="680" y="96" width="230" height="374" fill="url(#gSide)"/><rect x="704" y="122" width="182" height="140" rx="6" fill="none" stroke="#93613a" stroke-width="6"/><rect x="704" y="290" width="182" height="150" rx="6" fill="none" stroke="#93613a" stroke-width="6"/><circle cx="886" cy="290" r="11" fill="url(#gMetal)"/></g>
+ ${rug(790,520,120,22,'#d8c7a8','#a88d63')}
+ <rect x="80" y="196" width="230" height="14" rx="5" fill="url(#gWood)"/>${[120,190,260].map(x=>`<rect x="${x-4}" y="204" width="8" height="22" rx="4" fill="url(#gMetal)"/>`).join('')}
+ <g>${sh(185,566,140,8)}<rect x="60" y="460" width="250" height="104" rx="6" fill="url(#gWood)"/><rect x="70" y="470" width="230" height="40" fill="#7e5434"/><rect x="70" y="516" width="230" height="40" fill="#7e5434"/>
+  <path d="M86,550q20,-16 40,-4l6,8h-46Z" fill="#6b4226"/><path d="M134,550q20,-16 40,-4l6,8h-46Z" fill="#6b4226"/></g>
+ <g id="slip" class="m"><ellipse cx="226" cy="546" rx="26" ry="10" fill="#f4a6c0"/><ellipse cx="276" cy="546" rx="26" ry="10" fill="#f4a6c0"/><path d="M212,542q14,-12 28,0M262,542q14,-12 28,0" stroke="#e07a9e" stroke-width="7" fill="none"/></g>
+ <g transform="translate(-40,0)">
+  <g id="pack" class="m"><rect x="428" y="200" width="144" height="150" rx="26" fill="#3a7fc8"/><rect x="428" y="200" width="144" height="150" rx="26" fill="url(#gSide)"/><rect x="452" y="270" width="96" height="60" rx="14" fill="#2f6fb5"/><path d="M460,286H540" stroke="#ffd166" stroke-width="3" stroke-dasharray="6 4"/></g>
+  <g>${KID_BASE}</g><g>${KID_SOCKS}</g><g>${KID_JEANS}</g><g>${KID_SHIRT}</g>
+  <g id="jacket" class="m">${JACKET}</g>
+  <g id="straps"><path d="M462,212L470,340M538,212L530,340" stroke="#1f4e85" stroke-width="13" stroke-linecap="round"/></g>
+  <g id="shoes" class="m">${KID_SHOES}</g>
+  <g id="bye"><rect x="560" y="70" width="150" height="64" rx="30" fill="#fff" stroke="#8cc084" stroke-width="4"/><text x="635" y="112" font-size="30" font-weight="900" text-anchor="middle" fill="#4f7a48">再见！</text></g>
+ </g>`}
+const ENTRY_POS={jacket:[-310,-30,0,.55],shoes:[-278,-38,0,.8],pack:[150,210,0,.85]};
+CH.push({id:'out',grp:0,name:'出门',ico:'🚪',bg:'#e8dfcd',
+ intro:'要去上学啦！我们准备出门。',good:'自己穿好、背好，开开心心去上学。',
+ svg:entry,init:S=>{for(const k in ENTRY_POS)S.mv(k,...ENTRY_POS[k],0)},
+ css:`#straps,#bye{opacity:0} .s-pack #straps{opacity:1;transition-delay:.8s} .s-door #door{transform:scaleX(.12)} .s-door #bye{opacity:1;transition-delay:.6s}`,
+ steps:[
+  {say:'穿上外套，拉好拉链。',ico:'🧥',t:['jacket'],mv:{jacket:[0,0]}},
+  {say:'从鞋柜拿鞋子，穿上。',ico:'👟',t:['shoes'],mv:{shoes:[0,0]}},
+  {say:'背上书包。',ico:'🎒',t:['pack'],mv:{pack:[0,0]}},
+  {say:'开门，说：我出门啦，再见！',ico:'👋',t:['door']},
+ ]});
+CH.push({id:'home',grp:0,name:'回家',ico:'🏡',bg:'#e8dfcd',
+ intro:'放学回家啦！东西要放好。',good:'东西放在老地方，下次出门一下就找到。',
+ svg:entry,
+ css:`#bye{opacity:0} .s-pack #straps{opacity:0}`,
+ steps:[
+  {say:'脱下鞋子，放进鞋柜。',ico:'👟',t:['shoes'],mv:{shoes:ENTRY_POS.shoes}},
+  {say:'脱下外套，挂起来。',ico:'🧥',t:['jacket'],mv:{jacket:ENTRY_POS.jacket}},
+  {say:'书包放在门口。',ico:'🎒',t:['pack'],mv:{pack:ENTRY_POS.pack}},
+  {say:'换上拖鞋。',ico:'🩴',t:['slip'],mv:{slip:[208,-10]}},
+ ]});
+
+/* ---- 洗澡 ---- */
+CH.push({id:'bath',grp:0,name:'洗澡',ico:'🛁',bg:'#cfe0e6',
+ intro:'晚上了，我们来洗澡！',good:'洗得香香的，干干净净，睡觉舒舒服服。',
+ svg:()=>`<rect x="-1500" y="-1500" width="4000" height="2100" fill="url(#pTileB)"/><rect x="-1500" y="560" width="4000" height="1500" fill="url(#pTile)"/>
+  ${towel(40,170,'#f4a6c0')}
+  <path d="M720,30V70Q720,84 706,86L650,96" stroke="url(#gMetal)" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <g transform="rotate(-24 624 102)"><ellipse cx="624" cy="102" rx="38" ry="14" fill="url(#gMetal)"/><ellipse cx="624" cy="108" rx="30" ry="7" fill="#9aa5ad"/></g>
+  <g id="knob"><circle cx="770" cy="250" r="24" fill="url(#gMetal)"/><g id="knobH" class="m"><rect x="744" y="245" width="52" height="10" rx="5" fill="url(#gMetalV)"/><rect x="765" y="224" width="10" height="52" rx="5" fill="url(#gMetalV)"/></g><circle cx="770" cy="250" r="7" fill="#e63946"/></g>
+  <g id="steam" stroke="#fff" stroke-width="6" fill="none" opacity=".6" stroke-linecap="round"><path d="M360,240q-14,-20 0,-40t0,-40"/><path d="M660,250q-14,-20 0,-40t0,-40"/><path d="M300,300q-12,-18 0,-36"/></g>
+  <g id="kid"><path d="M392,392Q404,330 468,318L532,318Q596,330 608,392Z" fill="url(#gSkin)"/><rect x="484" y="290" width="32" height="34" fill="#e5ac86"/>
+   <g id="head"><ellipse cx="444" cy="256" rx="11" ry="15" fill="#eab48f"/><ellipse cx="556" cy="256" rx="11" ry="15" fill="#eab48f"/><ellipse cx="500" cy="250" rx="56" ry="62" fill="url(#gSkin)"/>
+    <path d="M446,246Q442,186 500,186Q558,186 554,246Q544,212 516,210Q484,220 458,216Q450,228 446,246Z" fill="#3b2a20"/>
+    <g id="eyO"><ellipse cx="480" cy="252" rx="7" ry="8" fill="#fff"/><circle cx="481" cy="253" r="5" fill="#3b2a20"/><ellipse cx="520" cy="252" rx="7" ry="8" fill="#fff"/><circle cx="521" cy="253" r="5" fill="#3b2a20"/></g>
+    <g id="eyC" stroke="#3b2a20" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M473,252q7,5 14,0M513,252q7,5 14,0"/></g>
+    <path d="M488,282Q500,292 512,282" stroke="#b8615b" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="466" cy="272" r="8" fill="#f4a09a" opacity=".5"/><circle cx="534" cy="272" r="8" fill="#f4a09a" opacity=".5"/>
+    <g id="foamH">${bubbles([[460,200,14],[485,188,16],[515,186,15],[540,198,14],[452,222,11],[548,222,11],[500,176,12]])}</g></g>
+   <g id="wetK">${[[470,330],[530,336],[440,360],[560,356],[500,350],[470,230],[528,226]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3.5" ry="5" fill="#bfe6ff" stroke="#fff"/>`).join('')}</g></g>
+  <g id="shw" stroke="#cfeeff" stroke-width="3" opacity=".9">${[0,1,2,3,4,5].map(i=>`<line class="flowl" x1="${600+i*8}" y1="112" x2="${520+i*14}" y2="230"/>`).join('')}</g>
+  <ellipse cx="500" cy="386" rx="300" ry="20" fill="#bfe6ff" opacity=".9"/>
+  <g id="fb1">${bubbles([[400,378,14],[430,372,18],[580,374,16],[610,380,13],[360,384,10]])}</g><g id="fb2">${bubbles([[470,376,15],[520,378,17],[550,372,12],[640,382,12],[330,386,9],[680,386,11]])}</g>
+  <rect x="168" y="372" width="664" height="26" rx="13" fill="url(#gCeram)"/><path d="M180,396H820Q816,540 760,556H240Q184,540 180,396Z" fill="url(#gCeram)"/><path d="M180,396H820Q816,540 760,556H240Q184,540 180,396Z" fill="url(#gSide)"/>
+  <rect x="250" y="552" width="30" height="22" rx="6" fill="url(#gMetal)"/><rect x="720" y="552" width="30" height="22" rx="6" fill="url(#gMetal)"/>
+  <g id="gel" class="m"><rect x="282" y="318" width="40" height="56" rx="10" fill="#5fa8d3"/><rect x="282" y="318" width="40" height="56" rx="10" fill="url(#gSide)"/><rect x="292" y="304" width="20" height="16" rx="4" fill="#fff"/><rect x="290" y="336" width="24" height="18" rx="3" fill="#fff" opacity=".7"/></g>
+  <g><ellipse cx="740" cy="362" rx="26" ry="14" fill="#ffd23f"/><circle cx="752" cy="342" r="13" fill="#ffd23f"/><path d="M762,342l12,3l-12,4Z" fill="#f4a261"/><circle cx="755" cy="339" r="2.2" fill="#222"/></g>`,
+ css:`#shw,#steam,#wetK,#foamH,#fb1,#fb2,#eyC{opacity:0} .won #shw,.won #steam{opacity:1} .won #knobH{transform:rotate(90deg)}
+  .s-kid #wetK{opacity:1} .s-kid1 #fb1,.s-kid2 #fb2{opacity:1} .s-head1 #foamH{opacity:.6} .s-head2 #foamH{opacity:1}
+  .at3 #eyO{opacity:0} .at3 #eyC{opacity:1} .d4 #eyO{opacity:1} .d4 #eyC{opacity:0} .d4 #foamH,.d4 #fb1,.d4 #fb2{opacity:0;transition-duration:1.2s} .d5 #wetK{opacity:0;transition-delay:1s}`,
+ steps:[
+  {say:'打开水，先用手摸一摸，不烫才洗。',ico:'🚿',t:['knob'],on:S=>S.add('won')},
+  {say:'把身体冲湿。',ico:'💧',t:['kid']},
+  {say:'挤一点沐浴露，搓一搓身体。',ico:'🧴',t:['gel','kid:2'],on:(S,id)=>{if(id=='gel'){S.mv('gel',70,-50,-50);S.later(1000,()=>S.mv('gel',0,0))}}},
+  {say:'洗头：闭上眼睛，搓一搓头发。',ico:'🙈',t:['head:2']},
+  {say:'用水冲干净，泡泡都冲走。',ico:'💧',t:['kid']},
+  {say:'关上水，用浴巾擦干。',ico:'🛁',t:['knob','towel'],on:(S,id)=>{if(id=='knob')S.rm('won');else{S.mv('towel',400,90,0,1.2);S.later(1400,()=>S.mv('towel',0,0))}},wait:2400},
+ ]});
+
+/* ---- 睡觉 ---- */
+CH.push({id:'sleep',grp:0,name:'睡觉',ico:'🌙',bg:'#3a3f5c',
+ intro:'天黑了，该睡觉啦。',good:'早点睡觉，身体长得快，明天精神好。',
+ svg:()=>room(450)+win(430,60,220,150)+`<rect x="430" y="60" width="220" height="150" fill="#1d2b52"/><circle cx="600" cy="100" r="20" fill="#fff3c4"/><circle cx="610" cy="94" r="18" fill="#1d2b52"/>${[[460,90],[500,130],[540,80],[470,160],[620,170]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.5" fill="#fff"/>`).join('')}<rect x="536" y="60" width="8" height="150" fill="#fdfcf9"/>
+  ${bedBase()}<g id="madeBed"><path d="M330,336H812Q824,336 824,348V436Q824,446 812,446H330Z" fill="#7fb2dd"/><path d="M330,336H812Q824,336 824,348V436Q824,446 812,446H330Z" fill="url(#gShade)"/><ellipse cx="262" cy="330" rx="74" ry="26" fill="#fff"/></g>
+  ${kidLie('kidLie')}
+  <circle id="glow" cx="90" cy="290" r="200" fill="url(#gGlow)"/>
+  <g id="lamp"><ellipse cx="90" cy="336" rx="22" ry="6" fill="#c18d5a"/><rect x="86" y="296" width="8" height="40" fill="#c18d5a"/><polygon points="58,300 122,300 110,256 70,256" fill="#ffe8b0"/><polygon points="58,300 122,300 110,256 70,256" fill="url(#gShade)" opacity=".4"/></g>
+  <g>${sh(910,572,60,7)}<path d="M860,470H960L950,570H870Z" fill="#d4a373"/><path d="M860,470H960L950,570H870Z" fill="url(#pWeave)"/><path d="M860,470H960L950,570H870Z" fill="url(#gSide)"/><rect x="854" y="462" width="112" height="14" rx="6" fill="#b5835a"/>
+   <g id="hampC"><path d="M872,466q20,-30 44,-6q18,-20 36,6Z" fill="#e63946"/><rect x="900" y="448" width="40" height="22" rx="6" fill="url(#pDenim)"/></g></g>
+  <g id="kidW"><g transform="translate(120,0)"><g>${KID_BASE}</g><g id="clothes" class="m">${KID_JEANS}${KID_SHIRT}</g><g id="pj" class="m">${KID_PJ}</g></g></g>
+  <rect id="bedZ" x="300" y="330" width="250" height="116" fill="#fff" opacity=".001"/>
+  <rect x="-1500" y="-1500" width="4000" height="4000" fill="#14204a" opacity=".22" pointer-events="none"/>
+  <rect id="night2" x="-1500" y="-1500" width="4000" height="4000" fill="#0b1230" pointer-events="none"/>
+  <g id="zzz" font-weight="900" fill="#fff3c4"><text x="320" y="270" font-size="34">Z</text><text x="350" y="236" font-size="28">z</text><text x="374" y="208" font-size="22">z</text></g>`,
+ init:S=>S.mv('pj',-200,10,0,.4,0),
+ css:`#kidLie,#hampC,#zzz{opacity:0} #night2{opacity:0;transition:opacity 1.4s} #scene .s-clothes #clothes{opacity:0;transition:transform .9s,opacity .3s .8s} .s-clothes #hampC{opacity:1;transition-delay:.9s}
+  .s-bedZ #kidW{opacity:0} .s-bedZ #madeBed{opacity:0} .s-bedZ #kidLie{opacity:1;transition-delay:.4s} .s-lamp #glow{opacity:0} .s-lamp #night2{opacity:.4} .s-lamp #zzz{opacity:1;transition-delay:1s}`,
+ steps:[
+  {say:'脱下衣服，放进脏衣篮。',ico:'🧺',t:['clothes'],mv:{clothes:[290,150,0,.4]}},
+  {say:'换上睡衣。',ico:'👕',t:['pj'],mv:{pj:[0,0]}},
+  {say:'上床，盖好被子。',ico:'🛏️',t:['bedZ']},
+  {say:'关灯，说：晚安！',ico:'💡',t:['lamp']},
+ ]});
+$('guide').innerHTML=DINO;$('homeDino').innerHTML=DINO;$('sndBtn').textContent=SND?'🔊':'🔇';
+buildHome();requestAnimationFrame(loop);
+document.addEventListener('gesturestart',e=>e.preventDefault());
+</script></body></html>
