@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f3f0e6">
+<title>情绪小恐龙</title>
+<style>
+  :root{
+    --bg:#f3f0e6; --card:#fffdf7; --ink:#3d4a3a; --soft:#7d8878; --green:#86bf7c; --greenD:#5f9a56;
+    --shadow:0 6px 0 rgba(60,70,50,.10), 0 10px 24px rgba(60,70,50,.06);
+    --happy:#ffd56b; --sad:#9cc3ea; --angry:#f4a08e; --scared:#c3b0e6; --surprised:#ffbf7d; --calm:#9ed8b8;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC","Noto Sans CJK SC",sans-serif; touch-action:manipulation; overflow:hidden;}
+  body{background:radial-gradient(ellipse at 20% 0%, #fbf6e4 0, transparent 55%), radial-gradient(ellipse at 90% 100%, #e6f0dc 0, transparent 55%), var(--bg);}
+  button{font-family:inherit; color:inherit; cursor:pointer; border:none; touch-action:manipulation; background:none;}
+  .screen{position:absolute; inset:0; display:none; flex-direction:column; align-items:center; padding:12px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y:auto; overflow-x:hidden;}
+  .screen.show{display:flex; animation:fade .45s ease;}
+  @keyframes fade{from{opacity:0} to{opacity:1}}
+
+  .bar{width:100%; max-width:960px; display:flex; justify-content:space-between; align-items:center; min-height:70px; flex-shrink:0; gap:10px;}
+  .round{width:62px; height:62px; border-radius:50%; background:var(--card); font-size:30px; box-shadow:var(--shadow); flex-shrink:0; display:flex; align-items:center; justify-content:center;}
+  .round:active,.press:active{transform:translateY(3px); box-shadow:0 3px 0 rgba(60,70,50,.10);}
+  .title{font-size:clamp(22px,5.5vw,30px); font-weight:800; letter-spacing:2px; text-align:center;}
+
+  /* ---------- 首页 ---------- */
+  .home-hero{display:flex; flex-direction:column; align-items:center; margin-top:-6px;}
+  .home-hero .dw{width:min(48vw,230px);}
+  .home-title{font-size:clamp(34px,9vw,50px); font-weight:900; margin:0; color:#5c8a52; letter-spacing:4px;}
+  .home-sub{font-size:clamp(16px,4.2vw,20px); color:var(--soft); margin:4px 0 16px;}
+  .menu{display:grid; grid-template-columns:repeat(2, minmax(0, 260px)); gap:16px; width:100%; justify-content:center;}
+  .menu button{border-radius:28px; padding:16px 8px 14px; box-shadow:var(--shadow); display:flex; flex-direction:column; align-items:center; gap:2px; font-size:clamp(20px,5vw,25px); font-weight:800;}
+  .menu small{font-size:clamp(13px,3.4vw,15px); font-weight:500; color:#6d7569;}
+  .menu .ic{font-size:clamp(40px,10vw,54px); line-height:1.15;}
+  .m1{background:#fff3cf;} .m2{background:#e3eefb;} .m3{background:#e2f4e8;} .m4{background:#fbe5dc;}
+  .home-foot{display:flex; gap:14px; margin-top:16px; align-items:center;}
+  .pill{background:var(--card); border-radius:30px; padding:10px 20px; font-size:19px; font-weight:700; box-shadow:var(--shadow);}
+
+  /* ---------- 恐龙 ---------- */
+  .dw{position:relative; width:min(70vw,320px); aspect-ratio:260/240;}
+  .dw svg{width:100%; height:100%; display:block; overflow:visible;}
+  .anim-happy svg{animation:bounce 1.8s ease-in-out infinite; transform-origin:50% 95%;}
+  .anim-sad svg{animation:droop 4s ease-in-out infinite; transform-origin:50% 95%;}
+  .anim-angry svg{animation:grr 2.4s ease-in-out infinite; transform-origin:50% 95%;}
+  .anim-scared svg{animation:tremble .5s linear infinite; transform-origin:50% 95%;}
+  .anim-surprised svg{animation:pop 2.6s ease-in-out infinite; transform-origin:50% 95%;}
+  .anim-calm svg{animation:breatheS 5s ease-in-out infinite; transform-origin:50% 95%;}
+  @keyframes bounce{0%,100%{transform:translateY(0)} 30%{transform:translateY(-10px) scale(1.01,.99)} 55%{transform:translateY(0) scale(1.02,.98)}}
+  @keyframes droop{0%,100%{transform:rotate(-1.5deg) translateY(2px)} 50%{transform:rotate(1.5deg) translateY(4px)}}
+  @keyframes grr{0%,60%,100%{transform:translateX(0)} 65%{transform:translateX(-3px)} 70%{transform:translateX(3px)} 75%{transform:translateX(-3px)} 80%{transform:translateX(2px)}}
+  @keyframes tremble{0%,100%{transform:translateX(0)} 25%{transform:translateX(-1.4px)} 75%{transform:translateX(1.4px)}}
+  @keyframes pop{0%,100%{transform:scale(1)} 10%{transform:scale(1.04) translateY(-6px)} 22%{transform:scale(1)}}
+  @keyframes breatheS{0%,100%{transform:scale(1)} 50%{transform:scale(1.025)}}
+  .tear{animation:tear 2.6s ease-in infinite;}
+  @keyframes tear{0%{transform:translateY(-4px); opacity:0} 15%{opacity:1} 80%{opacity:1} 100%{transform:translateY(26px); opacity:0}}
+  .puff{animation:puff 2.4s ease-out infinite; transform-box:fill-box; transform-origin:center;}
+  .puff.b{animation-delay:1.2s}
+  @keyframes puff{0%{opacity:0; transform:translate(0,0) scale(.5)} 30%{opacity:.9} 100%{opacity:0; transform:translate(0,-26px) scale(1.2)}}
+  .twinkle{animation:twk 1.6s ease-in-out infinite; transform-box:fill-box; transform-origin:center;}
+  .twinkle.b{animation-delay:.8s}
+  @keyframes twk{0%,100%{opacity:.25; transform:scale(.7)} 50%{opacity:1; transform:scale(1.1)}}
+  .sweat{animation:sweat 2.2s ease-in-out infinite;}
+  @keyframes sweat{0%,100%{transform:translateY(0)} 50%{transform:translateY(5px)}}
+  .floaty{animation:floaty 3.5s ease-in-out infinite;}
+  @keyframes floaty{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)}}
+
+  /* ---------- 认识心情 ---------- */
+  .fgrid{display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; width:min(94vw,780px);}
+  .fcard{border-radius:26px; padding:8px 6px 10px; box-shadow:var(--shadow); display:flex; flex-direction:column; align-items:center;}
+  .fcard .face{width:100%; aspect-ratio:232/160;}
+  .fcard .face svg{width:100%; height:100%;}
+  .fcard b{font-size:clamp(20px,5vw,26px);}
+  .detail{width:min(94vw,820px); display:flex; flex-direction:column; align-items:center; gap:10px;}
+  .stagebox{width:100%; border-radius:34px; box-shadow:var(--shadow); display:flex; flex-direction:column; align-items:center; padding:10px 10px 4px; position:relative; overflow:hidden;}
+  .stagebox::before{content:""; position:absolute; left:-10%; right:-10%; bottom:-40px; height:90px; background:rgba(255,255,255,.35); border-radius:50%;}
+  .fname{font-size:clamp(30px,8vw,42px); font-weight:900; letter-spacing:6px; margin:0 0 6px; position:relative;}
+  .info{width:100%; display:grid; gap:10px;}
+  .row{background:var(--card); border-radius:22px; padding:12px 16px; box-shadow:var(--shadow); display:flex; gap:12px; align-items:center; font-size:clamp(17px,4.4vw,21px); line-height:1.5;}
+  .row .ri{font-size:34px; flex-shrink:0; width:44px; text-align:center;}
+  .row b{display:block; font-size:.82em; color:var(--soft); font-weight:700;}
+  .big-btn{background:var(--green); color:#fff; font-size:clamp(21px,5.4vw,26px); font-weight:800; padding:14px 34px; border-radius:40px; box-shadow:0 6px 0 var(--greenD); margin:4px;}
+  .big-btn:active{transform:translateY(4px); box-shadow:0 2px 0 var(--greenD);}
+  .big-btn.alt{background:var(--card); color:var(--ink); box-shadow:var(--shadow);}
+  .btns{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:6px 0;}
+
+  /* ---------- 猜心情 ---------- */
+  .play{width:min(96vw,980px); display:flex; flex-direction:column; align-items:center; gap:12px;}
+  .stars{display:flex; gap:6px; font-size:28px;}
+  .stars span{filter:grayscale(1) opacity(.3); transition:.4s;}
+  .stars span.on{filter:none; animation:starpop .6s ease;}
+  @keyframes starpop{50%{transform:scale(1.5)}}
+  .scene{font-size:clamp(19px,4.8vw,24px); text-align:center; line-height:1.5; background:var(--card); border-radius:22px; padding:10px 18px; box-shadow:var(--shadow); position:relative; max-width:560px;}
+  .scene .se{font-size:1.5em; vertical-align:-4px; margin-right:6px;}
+  .q{font-size:clamp(20px,5vw,25px); font-weight:800; text-align:center; min-height:1.5em; line-height:1.45; max-width:620px;}
+  .opts{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; width:min(94vw,560px);}
+  .opts.n3{grid-template-columns:repeat(3, minmax(0,1fr));}
+  .opt{border-radius:26px; box-shadow:var(--shadow); padding:6px 4px 10px; display:flex; flex-direction:column; align-items:center; transition:opacity .4s, transform .2s, filter .4s; border:5px solid transparent;}
+  .opt .face{width:min(30vw,140px); aspect-ratio:232/160;}
+  .opt .face svg{width:100%; height:100%;}
+  .opt b{font-size:clamp(20px,5vw,25px);}
+  .opt.dim{opacity:.35; filter:grayscale(.7); pointer-events:none;}
+  .opt.hint{border-color:#fff; animation:glow 1.8s ease-in-out infinite;}
+  .opt.right{border-color:#fff; transform:scale(1.04);}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,214,107,.0), var(--shadow)} 50%{box-shadow:0 0 0 10px rgba(255,214,107,.75), var(--shadow)}}
+  .tip{width:min(94vw,620px); border-radius:28px; padding:14px 18px; box-shadow:var(--shadow); font-size:clamp(18px,4.6vw,22px); line-height:1.6; text-align:center; display:none;}
+  .tip.show{display:block; animation:rise .5s ease;}
+  @keyframes rise{from{opacity:0; transform:translateY(16px)} to{opacity:1; transform:none}}
+  .tip h3{margin:0 0 4px; font-size:1.15em;}
+  @media (min-aspect-ratio:5/4){
+    .play{flex-direction:row; justify-content:center; align-items:center; flex:1; gap:24px;}
+    .play .col{flex:1 1 0; min-width:0;}
+    .play .dw{width:min(36vw,52vh);}
+    .opt .face{width:min(13vw,18vh,150px);}
+  }
+  @media (min-aspect-ratio:4/3) and (max-height:620px){
+    .play .opts{width:100%;}
+    .play .dw{width:min(34vw,62vh);}
+    .scene{padding:6px 14px;}
+    .home-title{font-size:28px;} .home-hero .dw{width:min(20vw,25vh);} .menu .ic{font-size:36px;} .menu small{display:none;}
+    .home-sub{margin-bottom:8px;}
+    .menu button{padding:10px 6px;}
+    .bar{min-height:58px;}
+    .round{width:52px; height:52px; font-size:26px;}
+    .opt .face{width:min(16vw,100px);}
+    .home-hero .dw{width:min(24vw,150px);}
+    .menu{grid-template-columns:repeat(4, minmax(0,220px));}
+    .detail{flex-direction:row; flex-wrap:wrap; align-items:flex-start; justify-content:center;}
+    .detail .stagebox{flex:1 1 300px; width:auto;}
+    .detail .info{flex:1 1 320px;}
+  }
+  .col{display:flex; flex-direction:column; align-items:center; gap:10px; width:100%;}
+
+  /* ---------- 平静角 ---------- */
+  .cgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:16px; width:min(94vw,820px);}
+  .cbtn{border-radius:28px; box-shadow:var(--shadow); padding:16px 8px; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:clamp(19px,4.8vw,23px); font-weight:800;}
+  .cbtn .ic{font-size:50px;}
+  .cbtn small{font-size:14px; font-weight:500; color:#6d7569;}
+  .act{width:min(94vw,640px); display:flex; flex-direction:column; align-items:center; gap:12px;}
+  .guide{font-size:clamp(22px,5.8vw,30px); font-weight:800; text-align:center; min-height:2.9em; line-height:1.45; display:flex; align-items:center; justify-content:center;}
+  .sub{font-size:clamp(16px,4.2vw,20px); color:var(--soft); text-align:center; line-height:1.5;}
+
+  .breath{position:relative; width:min(78vw,340px); aspect-ratio:1; display:flex; align-items:center; justify-content:center;}
+  .ring{position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle, #e3f5ea 0 55%, #c9ebd6 56% 100%); transform:scale(.62); transition:transform 4s ease-in-out; box-shadow:0 0 0 10px rgba(158,216,184,.25);}
+  .breath .dw{width:62%; position:relative;}
+  .dots{display:flex; gap:12px;}
+  .dots i{width:20px; height:20px; border-radius:50%; background:#dcd8cb; display:block; transition:.4s;}
+  .dots i.on{background:var(--green);}
+
+  .eggs{display:flex; gap:clamp(6px,2vw,16px); flex-wrap:wrap; justify-content:center;}
+  .egg{width:clamp(60px,17vw,110px); aspect-ratio:.8; position:relative;}
+  .egg svg{width:100%; height:100%;}
+  .egg .n{position:absolute; left:0; right:0; top:-6px; text-align:center; font-size:26px; font-weight:900; color:var(--greenD); opacity:0; transition:.4s;}
+  .egg.open .n{opacity:1; top:-30px;}
+  .bignum{font-size:clamp(70px,22vw,120px); font-weight:900; color:var(--greenD); line-height:1; min-height:1em;}
+
+  .holdwrap{position:relative; width:min(46vw,200px); aspect-ratio:1;}
+  .holdwrap svg.pr{position:absolute; inset:0; transform:rotate(-90deg);}
+  .holdbtn{position:absolute; inset:14%; border-radius:50%; background:var(--card); box-shadow:var(--shadow); font-size:clamp(50px,14vw,76px); display:flex; align-items:center; justify-content:center; touch-action:none; transition:transform .3s;}
+  .holdbtn.down{transform:scale(.9);}
+  .lemon{font-size:clamp(90px,26vw,150px); transition:transform .6s ease; display:inline-block; line-height:1;}
+  .lemon.sq{transform:scale(.72,.6);}
+
+  .jar{position:relative; width:min(70vw,300px); aspect-ratio:3/4;}
+  .jar canvas{position:absolute; inset:0; width:100%; height:100%;}
+
+  .heartfx{position:fixed; font-size:40px; pointer-events:none; animation:float 2.4s ease-out forwards; z-index:50;}
+  @keyframes float{from{opacity:1; transform:translateY(0)} to{opacity:0; transform:translateY(-150px)}}
+
+  /* ---------- 我的心情 / 贴纸 ---------- */
+  .diary{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; width:min(94vw,700px);}
+  .dday{background:var(--card); border-radius:18px; padding:6px 8px; box-shadow:var(--shadow); display:flex; flex-direction:column; align-items:center; width:84px; font-size:14px; color:var(--soft);}
+  .dday .face{width:64px; aspect-ratio:232/160;}
+  .dday .face svg{width:100%; height:100%;}
+  .sgrid{display:grid; grid-template-columns:repeat(auto-fill, minmax(130px,1fr)); gap:14px; width:min(94vw,820px);}
+  .stk{border-radius:24px; box-shadow:var(--shadow); padding:6px; display:flex; flex-direction:column; align-items:center; background:var(--card);}
+  .stk .dw{width:100%;}
+  .stk b{font-size:18px; margin-bottom:4px;}
+  .stk.locked{background:#ebe7dc;}
+  .stk.locked .dw{filter:grayscale(1) brightness(1.25) opacity(.45);}
+  .stk.locked b{color:#aaa497;}
+
+  .modal{position:fixed; inset:0; background:rgba(60,70,50,.35); display:none; align-items:center; justify-content:center; z-index:40; padding:16px;}
+  .modal.show{display:flex; animation:fade .4s;}
+  .mbox{background:var(--card); border-radius:32px; padding:18px 20px; width:min(92vw,440px); text-align:center; box-shadow:var(--shadow); max-height:92vh; overflow:auto;}
+  .mbox h2{margin:4px 0 6px; font-size:28px;}
+  .mbox .dw{width:min(60vw,240px); margin:0 auto;}
+  .seg{display:flex; gap:10px; justify-content:center; margin:8px 0 16px;}
+  .seg button{background:#f0ece1; font-size:22px; padding:8px 20px; border-radius:18px; font-weight:700;}
+  .seg button.on{background:var(--green); color:#fff;}
+  .set-row{font-size:19px; font-weight:700; margin-top:6px;}
+  .note{font-size:15px; color:var(--soft); line-height:1.6; text-align:left; background:#f6f3ea; border-radius:16px; padding:10px 14px;}
+</style>
+</head>
+<body>
+
+<!-- ============ 首页 ============ -->
+<section class="screen show" id="home">
+  <div class="bar"><button class="round" id="setBtn" aria-label="大人设置">⚙️</button><button class="round snd" aria-label="声音">🔇</button></div>
+  <div class="home-hero">
+    <div class="dw anim-happy" id="homeDino"></div>
+    <h1 class="home-title">情绪小恐龙</h1>
+    <div class="home-sub">和小恐龙一起认识心情</div>
+  </div>
+  <div class="menu">
+    <button class="m1 press" data-go="learn"><span class="ic">📖</span>认识心情<small>看看小恐龙的脸</small></button>
+    <button class="m2 press" data-go="guess"><span class="ic">🔍</span>猜猜心情<small>小恐龙怎么了？</small></button>
+    <button class="m3 press" data-go="calm"><span class="ic">🌿</span>平静角<small>让自己慢慢平静</small></button>
+    <button class="m4 press" data-go="feel"><span class="ic">💛</span>我的心情<small>告诉小恐龙</small></button>
+  </div>
+  <div class="home-foot"><button class="pill press" data-go="stickers">⭐ 贴纸本 <span id="stkCount"></span></button></div>
+</section>
+
+<!-- ============ 认识心情 ============ -->
+<section class="screen" id="learn">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><div class="title">认识心情</div><button class="round snd">🔇</button></div>
+  <p class="sub" style="margin:0 0 12px">点一点，看看每一种心情</p>
+  <div class="fgrid" id="fgrid"></div>
+</section>
+
+<section class="screen" id="detail">
+  <div class="bar"><button class="round" data-go="learn" aria-label="返回">⬅️</button><div class="title" id="dTitle"></div><button class="round snd">🔇</button></div>
+  <div class="detail">
+    <div class="stagebox" id="dStage"><div class="dw" id="dDino"></div><div class="fname" id="dName"></div></div>
+    <div class="info">
+      <div class="row"><span class="ri">👀</span><div><b>小恐龙的脸</b><span id="dFace"></span></div></div>
+      <div class="row"><span class="ri">🫀</span><div><b>身体的感觉</b><span id="dBody"></span></div></div>
+      <div class="row"><span class="ri">🌈</span><div><b>可以这样做</b><span id="dHelp"></span></div></div>
+      <div class="btns" id="dBtns"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 猜猜心情 ============ -->
+<section class="screen" id="guess">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><div class="stars" id="stars"></div><button class="round snd">🔇</button></div>
+  <div class="play">
+    <div class="col">
+      <div class="scene" id="gScene"></div>
+      <div class="dw" id="gDino"></div>
+    </div>
+    <div class="col">
+      <div class="q" id="gQ"></div>
+      <div class="opts" id="gOpts"></div>
+      <div class="tip" id="gTip"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 平静角 ============ -->
+<section class="screen" id="calm">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><div class="title">平静角</div><button class="round snd">🔇</button></div>
+  <p class="sub" style="margin:0 0 14px">心里乱乱的时候，来这里坐一坐</p>
+  <div class="cgrid">
+    <button class="cbtn press" style="background:#e2f4e8" data-act="breath"><span class="ic">🌸</span>闻花吹蜡烛<small>慢慢地呼吸</small></button>
+    <button class="cbtn press" style="background:#fff3cf" data-act="count"><span class="ic">🥚</span>慢慢数到5<small>数一数恐龙蛋</small></button>
+    <button class="cbtn press" style="background:#fbe5dc" data-act="hug"><span class="ic">🤗</span>抱抱自己<small>轻轻拍一拍</small></button>
+    <button class="cbtn press" style="background:#fdf6c8" data-act="lemon"><span class="ic">🍋</span>挤柠檬<small>握紧，再松开</small></button>
+    <button class="cbtn press" style="background:#e3eefb" data-act="jar"><span class="ic">✨</span>星星瓶<small>看亮片慢慢落下</small></button>
+  </div>
+</section>
+
+<section class="screen" id="act">
+  <div class="bar"><button class="round" id="actBack" aria-label="返回">⬅️</button><div class="title" id="actTitle"></div><button class="round snd">🔇</button></div>
+  <div class="act" id="actBody"></div>
+</section>
+
+<!-- ============ 我的心情 ============ -->
+<section class="screen" id="feel">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><div class="title">我的心情</div><button class="round snd">🔇</button></div>
+  <div class="q" id="feelQ" style="margin-bottom:10px">你现在是什么心情？</div>
+  <div class="fgrid" id="feelGrid"></div>
+  <div class="act" id="feelResp" style="display:none"></div>
+  <div style="margin-top:18px" class="sub">🗓️ 心情日记</div>
+  <div class="diary" id="diary" style="margin-top:8px"></div>
+</section>
+
+<!-- ============ 贴纸本 ============ -->
+<section class="screen" id="stickers">
+  <div class="bar"><button class="round" data-go="home" aria-label="回家">🏠</button><div class="title">贴纸本</div><button class="round snd">🔇</button></div>
+  <p class="sub" style="margin:0 0 12px">在“猜猜心情”里集满 5 颗星，就能得到一张贴纸</p>
+  <div class="sgrid" id="sgrid"></div>
+</section>
+
+<!-- 弹窗 -->
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+
+<script>
+/* ================= 心情资料 ================= */
+const EMO = {
+  happy:{name:'开心', color:'#ffd56b', bg:'#fff4cf', tone:[523,659,784],
+    face:'眼睛弯弯的，嘴巴大大地笑，脸红红的。',
+    body:'想笑，想跳一跳，身体轻轻的。',
+    help:'开心的时候，可以笑一笑、拍拍手，把开心的事告诉家里人。',
+    act:null,
+    scenes:[['🧱','小恐龙搭好了一座高高的积木塔。'],['🤗','妈妈给了小恐龙一个大大的拥抱。'],['🛝','小恐龙在公园里滑滑梯。'],['🍉','小恐龙吃到了最喜欢的西瓜。']]},
+  sad:{name:'难过', color:'#9cc3ea', bg:'#e5effa', tone:[392,349],
+    face:'眉毛往上皱，嘴巴往下弯，眼睛里有眼泪。',
+    body:'想哭，没有力气，心里沉沉的。',
+    help:'难过的时候，可以抱抱自己，或者找大人抱一抱。哭一哭也没关系。',
+    act:'hug',
+    scenes:[['🍦','小恐龙的冰淇淋掉在地上了。'],['🧸','小恐龙最喜欢的玩具坏了。'],['👋','好朋友回家了，不能一起玩了。'],['🌧️','下雨了，不能出去玩了。']]},
+  angry:{name:'生气', color:'#f4a08e', bg:'#fde4dd', tone:[330,311],
+    face:'眉毛往下压，眼睛瞪起来，脸红红的。',
+    body:'脸热热的，手想握紧，心跳得快快的。',
+    help:'生气的时候，先停一停。用力挤一挤柠檬，再像吹蜡烛一样慢慢呼气。',
+    act:'lemon',
+    scenes:[['🧱','小恐龙的积木塔被别人推倒了。'],['🚗','别人没有问，就拿走了小恐龙的小汽车。'],['📺','小恐龙还想看，可是电视要关了。'],['🧩','拼图怎么也拼不上。']]},
+  scared:{name:'害怕', color:'#c3b0e6', bg:'#ece5f8', tone:[294,277],
+    face:'眼睛睁得大大的，眉毛往上抬，嘴巴抖抖的。',
+    body:'心跳得很快，身体发抖，想躲起来。',
+    help:'害怕的时候，找一个信任的大人在身边，一起慢慢数到5。',
+    act:'count',
+    scenes:[['⛈️','外面打雷了，轰隆隆！'],['🌑','房间里黑黑的，什么也看不见。'],['🐕','一只大狗突然汪汪叫。'],['🏥','小恐龙第一次去看牙医。']]},
+  surprised:{name:'惊讶', color:'#ffbf7d', bg:'#ffeedd', tone:[523,784],
+    face:'眼睛圆圆的，眉毛高高的，嘴巴张成一个“O”。',
+    body:'眼睛睁大，一下子停住了。',
+    help:'惊讶的时候，先停下来看一看：发生了什么？再慢慢吸一口气。',
+    act:'breath',
+    scenes:[['🎁','打开盒子，里面是一份礼物！'],['🌈','天上突然出现了一道彩虹。'],['🐣','恐龙蛋裂开了，出来一只小宝宝！'],['🎈','窗外飘过一个大大的气球。']]},
+  calm:{name:'平静', color:'#9ed8b8', bg:'#e2f4e8', tone:[440,523],
+    face:'眼睛轻轻闭着，嘴巴小小地笑。',
+    body:'身体软软的，呼吸慢慢的，心里静静的。',
+    help:'平静的感觉真好。可以看看星星瓶，记住这个舒服的感觉。',
+    act:'jar',
+    scenes:[['☁️','小恐龙躺在草地上看白云。'],['🛁','洗完热水澡，裹着软软的毛巾。'],['🎵','小恐龙在听轻轻的音乐。'],['📚','睡觉前，妈妈给小恐龙讲故事。']]},
+};
+const EMO_KEYS = Object.keys(EMO);
+const ACTS = {breath:'闻花吹蜡烛', count:'慢慢数到5', hug:'抱抱自己', lemon:'挤柠檬', jar:'星星瓶'};
+
+/* ================= 画恐龙（原创 SVG） ================= */
+function shade(hex, f){
+  const n=parseInt(hex.slice(1),16); let r=n>>16, g=(n>>8)&255, b=n&255;
+  const m=v=>Math.max(0,Math.min(255, f<1? v*f : v+(255-v)*(f-1)));
+  return '#'+[r,g,b].map(v=>Math.round(m(v)).toString(16).padStart(2,'0')).join('');
+}
+const INK='#3b3a36';
+function openEye(x,y,r,pr,dx=0,dy=0){
+  return `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${INK}" stroke-width="2.5"/>
+    <circle cx="${x+dx}" cy="${y+dy}" r="${pr}" fill="${INK}"/>
+    <circle cx="${x+dx+pr*.35}" cy="${y+dy-pr*.4}" r="${Math.max(1.6,pr*.32)}" fill="#fff"/>`;
+}
+function face(emo){
+  const L=100, R=150, Y=88; let s='';
+  const brow=(d)=>`<path d="${d}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+  switch(emo){
+    case 'happy':
+      s+=`<path d="M${L-12} ${Y+4} Q${L} ${Y-12} ${L+12} ${Y+4}" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M${R-12} ${Y+4} Q${R} ${Y-12} ${R+12} ${Y+4}" fill="none" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M101 110 Q125 148 149 110 Q125 118 101 110 Z" fill="#b8475c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M113 128 Q125 122 137 128 Q132 137 125 138 Q118 137 113 128 Z" fill="#f08aa0"/>`;
+      break;
+    case 'sad':
+      s+=openEye(L,Y,12.5,7,0,3)+openEye(R,Y,12.5,7,0,3)
+        +brow(`M${L-13} ${Y-16} Q${L} ${Y-20} ${L+12} ${Y-28}`)+brow(`M${R-12} ${Y-28} Q${R} ${Y-20} ${R+13} ${Y-16}`)
+        +`<path d="M106 128 Q125 112 144 128" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
+        +`<path class="tear" d="M${L-6} ${Y+13} q-6 10 0 14 q6 -4 0 -14 Z" fill="#7fb6ea" stroke="#5a92c8" stroke-width="1.5"/>`
+        +`<path class="tear" style="animation-delay:1.3s" d="M${R+6} ${Y+13} q-6 10 0 14 q6 -4 0 -14 Z" fill="#7fb6ea" stroke="#5a92c8" stroke-width="1.5"/>`;
+      break;
+    case 'angry':
+      s+=`<path d="M${L-12} ${Y-4} L${L+12} ${Y+2} A12 12 0 0 1 ${L-12} ${Y-4} Z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="${L+1}" cy="${Y+4}" r="5.5" fill="${INK}"/>
+          <path d="M${R+12} ${Y-4} L${R-12} ${Y+2} A12 12 0 0 0 ${R+12} ${Y-4} Z" fill="#fff" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="${R-1}" cy="${Y+4}" r="5.5" fill="${INK}"/>`
+        +brow(`M${L-15} ${Y-18} L${L+14} ${Y-8}`)+brow(`M${R+15} ${Y-18} L${R-14} ${Y-8}`)
+        +`<path d="M104 128 Q125 114 146 128 Z" fill="#fff" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+          <path d="M115 121 v5 M125 119 v7 M135 121 v5" stroke="${INK}" stroke-width="2"/>`;
+      break;
+    case 'scared':
+      s+=openEye(L,Y,15,4.2,0,0)+openEye(R,Y,15,4.2,0,0)
+        +brow(`M${L-14} ${Y-24} Q${L} ${Y-28} ${L+12} ${Y-34}`)+brow(`M${R-12} ${Y-34} Q${R} ${Y-28} ${R+14} ${Y-24}`)
+        +`<path d="M103 124 q5.5 -7 11 0 t11 0 t11 0 t11 0" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      break;
+    case 'surprised':
+      s+=openEye(L,Y,15,7.5,0,0)+openEye(R,Y,15,7.5,0,0)
+        +brow(`M${L-13} ${Y-26} Q${L} ${Y-36} ${L+13} ${Y-26}`)+brow(`M${R-13} ${Y-26} Q${R} ${Y-36} ${R+13} ${Y-26}`)
+        +`<ellipse cx="125" cy="124" rx="10" ry="13" fill="#8e3a4b" stroke="${INK}" stroke-width="3.5"/>`;
+      break;
+    case 'calm':
+      s+=`<path d="M${L-11} ${Y} Q${L} ${Y+9} ${L+11} ${Y}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+          <path d="M${R-11} ${Y} Q${R} ${Y+9} ${R+11} ${Y}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>
+          <path d="M111 116 Q125 127 139 116" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`;
+      break;
+    default:
+      s+=openEye(L,Y,12.5,7,1,0)+openEye(R,Y,12.5,7,1,0)
+        +`<path d="M108 116 Q125 130 142 116" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>`;
+  }
+  return s;
+}
+function arms(emo, c, st){
+  const arm=(x,y,rot)=>`<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-9" y="-6" width="18" height="34" rx="9" fill="${c}" stroke="${st}" stroke-width="3"/></g>`;
+  switch(emo){
+    case 'happy': return arm(72,150,140)+arm(178,150,-140);
+    case 'scared': return arm(98,166,200)+arm(152,166,160);
+    case 'angry': return arm(70,160,25)+arm(180,160,-25)+`<circle cx="62" cy="186" r="10" fill="${c}" stroke="${st}" stroke-width="3"/><circle cx="188" cy="186" r="10" fill="${c}" stroke="${st}" stroke-width="3"/>`;
+    case 'calm': return arm(86,160,-50)+arm(164,160,50);
+    case 'hug': return arm(84,158,-70)+arm(166,158,70);
+    case 'sad': return arm(76,162,8)+arm(174,162,-8);
+    default: return arm(74,160,18)+arm(176,160,-18);
+  }
+}
+function extras(emo){
+  switch(emo){
+    case 'happy': return `<g fill="#ffc83d" stroke="#e0a21a" stroke-width="1.5">
+        <path class="twinkle" d="M36 62 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4 Z"/>
+        <path class="twinkle b" d="M214 46 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 Z"/></g>`;
+    case 'angry': return `<g fill="#fff" stroke="#d9c9c2" stroke-width="2">
+        <g class="puff"><circle cx="46" cy="52" r="9"/><circle cx="38" cy="44" r="7"/><circle cx="52" cy="42" r="6"/></g>
+        <g class="puff b"><circle cx="204" cy="52" r="9"/><circle cx="212" cy="44" r="7"/><circle cx="198" cy="42" r="6"/></g></g>`;
+    case 'scared': return `<path class="sweat" d="M186 54 q-9 14 0 20 q9 -6 0 -20 Z" fill="#a9d4f5" stroke="#6ea7d6" stroke-width="2"/>
+        <path d="M30 120 q-6 6 0 12 M22 116 q-8 10 0 20 M220 120 q6 6 0 12 M228 116 q8 10 0 20" fill="none" stroke="#b7a9d6" stroke-width="3" stroke-linecap="round"/>`;
+    case 'surprised': return `<g class="floaty"><rect x="194" y="14" width="11" height="30" rx="5.5" fill="#ff9d3c"/><circle cx="199.5" cy="53" r="6" fill="#ff9d3c"/></g>`;
+    case 'calm': return `<g class="floaty" fill="#7cc79c"><path d="M214 60 q14 -18 26 -8 q-10 18 -26 8 Z"/><path d="M28 74 q-12 -16 -24 -6 q10 16 24 6 Z" style="opacity:.8"/></g>`;
+    case 'sad': return `<g fill="#c9dbee" opacity=".9" class="floaty"><circle cx="40" cy="40" r="11"/><circle cx="54" cy="36" r="14"/><circle cx="68" cy="42" r="10"/><rect x="30" y="40" width="46" height="12" rx="6"/></g>
+        <g stroke="#9cc3ea" stroke-width="3" stroke-linecap="round"><path class="tear" d="M44 58 l-3 8"/><path class="tear" style="animation-delay:.9s" d="M58 58 l-3 8"/></g>`;
+    default: return '';
+  }
+}
+/* emo: 表情；color: 身体颜色；crop: 只要头 */
+function dinoSVG(emo, color='#8cc98a', crop=false, pose=null){
+  const c=color, light=shade(c,1.5), st=shade(c,.62), spike='#f6b77c', spikeS=shade('#f6b77c',.75);
+  const cheek = emo==='angry' ? '#f0604f' : '#ff8fa3';
+  const cheekOp = emo==='angry' ? .55 : (emo==='happy'||emo==='calm'? .7 : (emo==='surprised'?.35:.2));
+  const vb = crop ? '14 2 232 160' : '0 0 260 240';
+  return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  ${crop?'':`<ellipse cx="128" cy="230" rx="82" ry="7" fill="rgba(0,0,0,.08)"/>`}
+  ${crop?'':`<path d="M176 176 Q232 178 250 132 Q252 128 246 130 Q238 186 168 206 Z" fill="${c}" stroke="${st}" stroke-width="3" stroke-linejoin="round"/>
+  <g fill="${c}" stroke="${st}" stroke-width="3"><rect x="88" y="196" width="30" height="32" rx="12"/><rect x="134" y="196" width="30" height="32" rx="12"/></g>
+  <g fill="${light}"><ellipse cx="103" cy="226" rx="11" ry="3"/><ellipse cx="149" cy="226" rx="11" ry="3"/></g>
+  <ellipse cx="126" cy="172" rx="60" ry="50" fill="${c}" stroke="${st}" stroke-width="3"/>
+  <ellipse cx="124" cy="180" rx="38" ry="34" fill="${light}"/>
+  <path d="M104 166 q20 6 40 0 M102 182 q22 6 44 0 M106 198 q18 5 36 0" fill="none" stroke="${shade(light,.93)}" stroke-width="2.5" stroke-linecap="round"/>`}
+  <g fill="${spike}" stroke="${spikeS}" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M96 36 L104 14 L116 32 Z"/><path d="M118 30 L130 8 L140 30 Z"/><path d="M142 32 L156 14 L162 38 Z"/><path d="M163 42 L180 30 L180 54 Z"/>
+  </g>
+  <ellipse cx="125" cy="92" rx="74" ry="62" fill="${c}" stroke="${st}" stroke-width="3"/>
+  <ellipse cx="102" cy="58" rx="22" ry="10" fill="#fff" opacity=".22" transform="rotate(-18 102 58)"/>
+  <ellipse cx="125" cy="118" rx="36" ry="24" fill="${light}" opacity=".6"/>
+  <circle cx="117" cy="104" r="2.2" fill="${st}"/><circle cx="133" cy="104" r="2.2" fill="${st}"/>
+  <ellipse cx="74" cy="110" rx="12" ry="7.5" fill="${cheek}" opacity="${cheekOp}"/><ellipse cx="176" cy="110" rx="12" ry="7.5" fill="${cheek}" opacity="${cheekOp}"/>
+  ${face(emo)}
+  ${crop?'':arms(pose||emo,c,st)}
+  ${extras(emo)}
+</svg>`;
+}
+function dinoInto(el, emo, color){ el.className='dw anim-'+emo; el.innerHTML=dinoSVG(emo,color); }
+
+/* ================= 声音（与其他恐龙游戏共用开关，默认关闭） ================= */
+let soundOn = localStorage.getItem('dino_sound')==='1';
+let actx=null;
+function tone(freqs, gap=0.2, len=0.9, vol=0.07){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{
+      const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+i*gap;
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.06); g.gain.exponentialRampToValueAtTime(0.001,t+len);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+len+0.05);
+    });
+  }catch(e){}
+}
+const happyTone=()=>tone([523,659,784]);
+const softTone=()=>tone([440]);
+function say(text){
+  if(!soundOn || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}☀-➿➜⭐️]/gu,''));
+  u.lang='zh-CN'; u.rate=0.82; u.pitch=1.05; u.volume=0.85;
+  speechSynthesis.speak(u);
+}
+function paintSound(){document.querySelectorAll('.snd').forEach(b=>b.textContent=soundOn?'🔊':'🔇');}
+document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{
+  soundOn=!soundOn; localStorage.setItem('dino_sound',soundOn?'1':'0'); paintSound();
+  if(soundOn){softTone(); say('声音打开了');} else if(window.speechSynthesis) speechSynthesis.cancel();
+});
+paintSound();
+
+/* ================= 存档 ================= */
+const store={
+  get(k,d){try{const v=localStorage.getItem('emo_'+k); return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){localStorage.setItem('emo_'+k, JSON.stringify(v));}
+};
+let nOpts = store.get('nopts',2);
+let starCount = store.get('stars',0);
+let stickers = store.get('stickers',0);
+
+/* ================= 页面切换 ================= */
+let timers=[];
+function clearTimers(){timers.forEach(t=>{clearTimeout(t); clearInterval(t);}); timers=[]; if(jarRAF) cancelAnimationFrame(jarRAF); jarRAF=null;}
+function later(fn,ms){const t=setTimeout(fn,ms); timers.push(t); return t;}
+let prev='home';
+function go(id){
+  clearTimers();
+  const cur=document.querySelector('.screen.show');
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  document.getElementById(id).scrollTop=0;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  ({home:renderHome, learn:renderLearn, guess:startGuess, feel:renderFeel, stickers:renderStickers})[id]?.();
+}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+function renderHome(){
+  dinoInto(document.getElementById('homeDino'),'happy');
+  document.getElementById('stkCount').textContent=`${stickers}/${STK.length}`;
+}
+
+function hearts(emoji='💚', n=6){
+  for(let i=0;i<n;i++){const h=document.createElement('div'); h.className='heartfx'; h.textContent=emoji;
+    h.style.left=(20+Math.random()*60)+'vw'; h.style.top=(35+Math.random()*30)+'vh'; h.style.animationDelay=(i*0.22)+'s';
+    document.body.appendChild(h); setTimeout(()=>h.remove(),4000);}
+}
+
+/* ================= 认识心情 ================= */
+function faceCard(k, cls='fcard press'){
+  const e=EMO[k];
+  return `<button class="${cls}" data-k="${k}" style="background:${e.bg}"><div class="face">${dinoSVG(k,undefined,true)}</div><b>${e.name}</b></button>`;
+}
+function renderLearn(){
+  const g=document.getElementById('fgrid');
+  g.innerHTML=EMO_KEYS.map(k=>faceCard(k)).join('');
+  g.querySelectorAll('button').forEach(b=>b.onclick=()=>{softTone(); showDetail(b.dataset.k);});
+}
+function showDetail(k){
+  const e=EMO[k];
+  go('detail');
+  document.getElementById('dTitle').textContent=e.name;
+  document.getElementById('dStage').style.background=e.bg;
+  dinoInto(document.getElementById('dDino'),k);
+  document.getElementById('dName').textContent=e.name;
+  document.getElementById('dFace').textContent=e.face;
+  document.getElementById('dBody').textContent=e.body;
+  document.getElementById('dHelp').textContent=e.help;
+  const btns=document.getElementById('dBtns');
+  btns.innerHTML=`<button class="big-btn alt" id="dMirror">🪞 学一学</button>`+(e.act?`<button class="big-btn" id="dAct">试一试：${ACTS[e.act]}</button>`:'')
+    +`<button class="big-btn alt" id="dNext">下一个 ➜</button>`;
+  document.getElementById('dMirror').onclick=()=>{say(`你也来做一个${e.name}的脸吧。${e.face}`); hearts('🪞',2);};
+  if(e.act) document.getElementById('dAct').onclick=()=>startAct(e.act,'detail:'+k);
+  document.getElementById('dNext').onclick=()=>showDetail(EMO_KEYS[(EMO_KEYS.indexOf(k)+1)%EMO_KEYS.length]);
+  tone(e.tone,.25);
+  say(`这是${e.name}。${e.face}${e.body}`);
+}
+
+/* ================= 猜猜心情 ================= */
+let gState={emo:null, last:null, wrong:0, done:false, lastScene:{}};
+function paintStars(){
+  document.getElementById('stars').innerHTML=Array.from({length:5},(_,i)=>`<span class="${i<starCount?'on':''}">⭐</span>`).join('');
+}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a;}
+function startGuess(){
+  paintStars();
+  let k; do{k=EMO_KEYS[Math.floor(Math.random()*EMO_KEYS.length)];}while(k===gState.last);
+  gState={...gState, emo:k, last:k, wrong:0, done:false};
+  const e=EMO[k];
+  let si; do{si=Math.floor(Math.random()*e.scenes.length);}while(e.scenes.length>1 && si===gState.lastScene[k]);
+  gState.lastScene[k]=si;
+  const [ic,txt]=e.scenes[si];
+  document.getElementById('gScene').innerHTML=`<span class="se">${ic}</span>${txt}`;
+  dinoInto(document.getElementById('gDino'),k);
+  document.getElementById('gQ').textContent='小恐龙现在是什么心情？';
+  const others=shuffle(EMO_KEYS.filter(x=>x!==k)).slice(0,nOpts-1);
+  const opts=shuffle([k,...others]);
+  const box=document.getElementById('gOpts');
+  box.className='opts'+(nOpts===3?' n3':'');
+  box.innerHTML=opts.map(x=>faceCard(x,'opt press')).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>pick(b));
+  const tip=document.getElementById('gTip'); tip.className='tip'; tip.innerHTML='';
+  say(txt+'小恐龙现在是什么心情？');
+}
+function pick(b){
+  if(gState.done) return;
+  const k=gState.emo, e=EMO[k], box=document.getElementById('gOpts');
+  if(b.dataset.k===k){
+    gState.done=true;
+    box.querySelectorAll('button').forEach(x=>{ if(x!==b) x.classList.add('dim'); x.classList.remove('hint'); });
+    b.classList.add('right');
+    happyTone();
+    document.getElementById('gQ').textContent=`对啦！小恐龙觉得很${e.name}。`;
+    starCount++; store.set('stars',starCount); paintStars();
+    const tip=document.getElementById('gTip');
+    tip.style.background=e.bg;
+    tip.innerHTML=`<h3>💡 小办法</h3>${e.help}<div class="btns">${e.act?`<button class="big-btn alt" id="gAct">试一试：${ACTS[e.act]}</button>`:''}<button class="big-btn" id="gNext">下一个 ➜</button></div>`;
+    tip.classList.add('show');
+    if(e.act) document.getElementById('gAct').onclick=()=>startAct(e.act,'guess');
+    document.getElementById('gNext').onclick=nextGuess;
+    say(`对啦！小恐龙觉得很${e.name}。${e.help}`);
+    later(()=>tip.scrollIntoView({behavior:'smooth', block:'nearest'}),300);
+  }else{
+    gState.wrong++;
+    b.classList.add('dim');
+    softTone();
+    const left=[...box.querySelectorAll('button:not(.dim)')];
+    let msg=`嗯，再看看小恐龙的脸。${e.face.split('，')[0]}。`;
+    if(gState.wrong>=2 || left.length===1){ box.querySelector(`[data-k="${k}"]`).classList.add('hint'); msg='看，是这个发亮的。'; }
+    document.getElementById('gQ').textContent=msg;
+    say(msg);
+  }
+}
+function nextGuess(){
+  if(starCount>=5){
+    starCount=0; store.set('stars',0);
+    if(stickers<STK.length){ stickers++; store.set('stickers',stickers); showSticker(stickers-1); return; }
+  }
+  startGuess();
+}
+
+/* ================= 贴纸 ================= */
+const STK = [
+  ['happy','#8cc98a'],['calm','#7fbfe0'],['surprised','#f2a96b'],['happy','#e59fb5'],
+  ['sad','#a99be0'],['angry','#e8c35c'],['scared','#76c4b3'],['calm','#e08a6d'],
+  ['happy','#b7a3d6'],['surprised','#7fb3d5'],['calm','#c9a96e'],['happy','#f0b45a'],
+];
+function showSticker(i){
+  const [emo,col]=STK[i];
+  openModal(`<h2>得到一张新贴纸！</h2><div class="dw anim-${emo}">${dinoSVG(emo,col)}</div>
+    <p class="sub">集满了 5 颗星，你真棒！</p><div class="btns"><button class="big-btn alt" id="mBook">⭐ 看贴纸本</button><button class="big-btn" id="mGo">继续玩 ➜</button></div>`);
+  tone([523,659,784,1047],.18); hearts('⭐',7);
+  say('得到一张新贴纸！你真棒！');
+  document.getElementById('mGo').onclick=()=>{closeModal(); startGuess();};
+  document.getElementById('mBook').onclick=()=>{closeModal(); go('stickers');};
+}
+function renderStickers(){
+  document.getElementById('sgrid').innerHTML=STK.map(([emo,col],i)=>{
+    const got=i<stickers;
+    return `<div class="stk ${got?'':'locked'}"><div class="dw ${got?'anim-'+emo:''}">${dinoSVG(got?emo:'none',col)}</div><b>${got?EMO[emo].name:'？'}</b></div>`;
+  }).join('');
+}
+
+/* ================= 弹窗 & 大人设置 ================= */
+function openModal(html){document.getElementById('mbox').innerHTML=html; document.getElementById('modal').classList.add('show');}
+function closeModal(){document.getElementById('modal').classList.remove('show');}
+document.getElementById('setBtn').onclick=()=>{
+  openModal(`<h2>⚙️ 大人设置</h2>
+    <div class="set-row">“猜猜心情”每次几个选项</div>
+    <div class="seg" id="segN">${[2,3,4].map(n=>`<button class="${n===nOpts?'on':''}" data-n="${n}">${n} 个</button>`).join('')}</div>
+    <div class="note">• 建议从 2 个选项开始，熟悉以后再慢慢增加。<br>• 选错不会扣分，只会轻轻提示；错两次，正确答案会发亮。<br>• 声音默认关闭，点右上角 🔇 可以打开朗读。<br>• 孩子情绪激动时，可以直接带他去“平静角”，大人陪着一起做。</div>
+    <div class="btns" style="margin-top:12px"><button class="big-btn alt" id="mReset">清空记录</button><button class="big-btn" id="mOk">好的</button></div>`);
+  document.querySelectorAll('#segN button').forEach(b=>b.onclick=()=>{
+    nOpts=+b.dataset.n; store.set('nopts',nOpts);
+    document.querySelectorAll('#segN button').forEach(x=>x.classList.toggle('on',x===b));
+  });
+  document.getElementById('mOk').onclick=closeModal;
+  const rs=document.getElementById('mReset'); let armed=false;
+  rs.onclick=()=>{ if(!armed){armed=true; rs.textContent='再点一次确认'; return;}
+    ['stars','stickers','diary'].forEach(k=>localStorage.removeItem('emo_'+k)); starCount=0; stickers=0; closeModal(); renderHome(); };
+};
+document.getElementById('modal').onclick=e=>{ if(e.target.id==='modal') closeModal(); };
+
+/* ================= 平静角 活动 ================= */
+let actFrom='calm';
+document.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>startAct(b.dataset.act,'calm'));
+document.getElementById('actBack').onclick=()=>{
+  if(actFrom.startsWith('detail:')) showDetail(actFrom.slice(7));
+  else if(actFrom==='guess'){ go('guess'); }
+  else if(actFrom==='feel'){ go('feel'); }
+  else go('calm');
+};
+function startAct(a, from){
+  actFrom=from||'calm';
+  go('act');
+  document.getElementById('actTitle').textContent=ACTS[a];
+  ({breath:actBreath, count:actCount, hug:actHug, lemon:actLemon, jar:actJar})[a]();
+}
+function setGuide(t, speak=true){const g=document.getElementById('guide'); if(g) g.textContent=t; if(speak) say(t);}
+function doneButtons(again){
+  return `<div class="btns"><button class="big-btn alt" onclick="${again}">再来一次</button><button class="big-btn" onclick="document.getElementById('actBack').click()">好啦 ✓</button></div>`;
+}
+
+/* 1. 闻花吹蜡烛 */
+function actBreath(){
+  const body=document.getElementById('actBody');
+  body.innerHTML=`<div class="guide" id="guide">我们一起慢慢呼吸</div>
+    <div class="breath"><div class="ring" id="ring"></div><div class="dw anim-calm" id="bDino"></div></div>
+    <div class="dots" id="bDots"><i></i><i></i><i></i></div>
+    <div class="sub" id="bSub">闻闻花 🌸 用鼻子吸气 · 吹蜡烛 🕯️ 用嘴巴呼气</div>
+    <div id="bCtl"><button class="big-btn" id="bStart">开始</button></div>`;
+  dinoInto(document.getElementById('bDino'),'calm');
+  document.getElementById('bStart').onclick=()=>{
+    document.getElementById('bCtl').innerHTML='';
+    let round=0; const ring=document.getElementById('ring');
+    const cycle=()=>{
+      if(round>=3){
+        ring.style.transform='scale(.62)';
+        dinoInto(document.getElementById('bDino'),'happy');
+        setGuide('你做得真好！身体是不是软软的了？');
+        tone([523,659,784],.25); hearts('🌸',5);
+        document.getElementById('bCtl').innerHTML=doneButtons('actBreath()');
+        return;
+      }
+      ring.style.transitionDuration='4s'; ring.style.transform='scale(1)';
+      setGuide('🌸 闻闻花……吸气……'); tone([392],0,1.6,.05);
+      later(()=>{ setGuide('停一下……',false); }, 4000);
+      later(()=>{ ring.style.transitionDuration='5s'; ring.style.transform='scale(.62)'; setGuide('🕯️ 吹蜡烛……呼——'); tone([330],0,2,.05); }, 5200);
+      later(()=>{ round++; document.querySelectorAll('#bDots i').forEach((d,i)=>d.classList.toggle('on',i<round)); cycle(); }, 10600);
+    };
+    cycle();
+  };
+  say('我们一起慢慢呼吸。准备好了就点开始。');
+}
+
+/* 2. 慢慢数到5 */
+const NUMS=['一','二','三','四','五'];
+const EGG_COL=['#f7d98b','#bfe0f2','#f6c3cf','#cfe8b9','#dccff3'];
+function eggSVG(i, open){
+  const col=EGG_COL[i];
+  if(!open) return `<svg viewBox="0 0 80 100"><ellipse cx="40" cy="96" rx="26" ry="4" fill="rgba(0,0,0,.08)"/><path d="M40 6 C64 6 74 50 72 66 C70 86 56 96 40 96 C24 96 10 86 8 66 C6 50 16 6 40 6 Z" fill="#fffaf0" stroke="#d8cdb4" stroke-width="3"/><circle cx="28" cy="44" r="6" fill="${col}"/><circle cx="52" cy="60" r="8" fill="${col}"/><circle cx="44" cy="30" r="4" fill="${col}"/></svg>`;
+  const dc=['#8cc98a','#7fbfe0','#e59fb5','#f2a96b','#b7a3d6'][i];
+  return `<svg viewBox="0 0 80 100"><ellipse cx="40" cy="96" rx="26" ry="4" fill="rgba(0,0,0,.08)"/>
+    <circle cx="40" cy="48" r="22" fill="${dc}" stroke="${shade(dc,.65)}" stroke-width="2.5"/>
+    <path d="M28 44 q4 -5 8 0 M44 44 q4 -5 8 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+    <path d="M34 54 q6 6 12 0" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M10 66 L18 58 L26 66 L34 58 L40 64 L46 58 L54 66 L62 58 L70 66 C70 86 58 96 40 96 C22 96 10 86 10 66 Z" fill="#fffaf0" stroke="#d8cdb4" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="52" cy="80" r="7" fill="${col}"/><circle cx="28" cy="82" r="5" fill="${col}"/></svg>`;
+}
+function actCount(){
+  const body=document.getElementById('actBody');
+  body.innerHTML=`<div class="guide" id="guide">点一点恐龙蛋，慢慢数到5</div>
+    <div class="bignum" id="cNum"></div>
+    <div class="eggs" id="eggs">${[0,1,2,3,4].map(i=>`<button class="egg" data-i="${i}"><span class="n">${i+1}</span>${eggSVG(i,false)}</button>`).join('')}</div>
+    <div class="sub">一个一个来，不着急</div><div id="cCtl"></div>`;
+  let n=0, busy=false;
+  document.querySelectorAll('.egg').forEach(b=>b.onclick=()=>{
+    if(b.classList.contains('open')||busy) return;
+    busy=true; later(()=>busy=false,700);
+    b.classList.add('open'); b.innerHTML=`<span class="n">${n+1}</span>`+eggSVG(+b.dataset.i,true);
+    document.getElementById('cNum').textContent=n+1;
+    tone([392,440,494,523,587][n],0,1); say(NUMS[n]);
+    n++;
+    if(n===5) later(()=>{
+      setGuide('一、二、三、四、五。我们一起数完了，现在感觉好一点了吗？');
+      hearts('🦕',5); tone([523,659,784],.25);
+      document.getElementById('cCtl').innerHTML=doneButtons('actCount()');
+    },1000);
+  });
+  say('点一点恐龙蛋，慢慢数到5。');
+}
+
+/* 按住按钮（抱抱 / 柠檬 共用） */
+function holdControl(btn, ms, onStart, onProgress, onDone, onCancel){
+  let start=0, raf=null, prog=0, done=false;
+  const step=t=>{ prog=Math.min(1,(t-start)/ms); onProgress(prog); if(prog>=1){done=true; btn.classList.remove('down'); onDone(); return;} raf=requestAnimationFrame(step); };
+  const down=e=>{ e.preventDefault(); if(done) return; btn.classList.add('down'); onStart(); start=performance.now()-prog*ms; raf=requestAnimationFrame(step); };
+  const up=()=>{ if(done||!raf) return; cancelAnimationFrame(raf); raf=null; btn.classList.remove('down');
+    const p0=prog, t0=performance.now();
+    const back=t=>{ if(raf) return; prog=Math.max(0,p0-(t-t0)/800); onProgress(prog); if(prog>0) requestAnimationFrame(back); };
+    requestAnimationFrame(back); onCancel&&onCancel(); };
+  btn.addEventListener('pointerdown',down); ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,up));
+  btn.oncontextmenu=e=>e.preventDefault();
+  return {reset(){done=false; prog=0; onProgress(0);}};
+}
+function ringSVG(col){return `<svg class="pr" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#ebe6d8" stroke-width="7"/><circle id="prc" cx="50" cy="50" r="45" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="282.7" stroke-dashoffset="282.7"/></svg>`;}
+const setRing=p=>{const c=document.getElementById('prc'); if(c) c.setAttribute('stroke-dashoffset',282.7*(1-p));};
+
+/* 3. 抱抱自己 */
+function actHug(){
+  const body=document.getElementById('actBody');
+  body.innerHTML=`<div class="guide" id="guide">双手抱住自己，按住爱心</div>
+    <div class="dw anim-sad" id="hDino" style="width:min(56vw,250px)"></div>
+    <div class="holdwrap">${ringSVG('#f59aa8')}<button class="holdbtn" id="hBtn">💗</button></div>
+    <div class="sub">按住不放，小恐龙会抱抱自己</div><div id="hCtl"></div>`;
+  dinoInto(document.getElementById('hDino'),'sad');
+  holdControl(document.getElementById('hBtn'), 3500,
+    ()=>{ const d=document.getElementById('hDino'); d.className='dw anim-calm'; d.innerHTML=dinoSVG('calm',undefined,false,'hug'); setGuide('抱抱自己，轻轻拍一拍……'); },
+    setRing,
+    ()=>{ dinoInto(document.getElementById('hDino'),'happy'); setGuide('没关系，我在这里。你很安全。'); hearts('💗',7); tone([523,659,784],.25);
+      document.getElementById('hCtl').innerHTML=doneButtons('actHug()'); },
+    ()=>{ setGuide('再按住一会儿哦',false); }
+  );
+  say('双手抱住自己，然后按住爱心。');
+}
+
+/* 4. 挤柠檬 */
+function actLemon(){
+  const body=document.getElementById('actBody');
+  body.innerHTML=`<div class="guide" id="guide">按住柠檬，用力握紧小拳头</div>
+    <div class="holdwrap" style="width:min(64vw,280px)">${ringSVG('#f2cf3d')}<button class="holdbtn" id="lBtn"><span class="lemon" id="lem">🍋</span></button></div>
+    <div class="dots" id="lDots"><i></i><i></i><i></i></div>
+    <div class="sub">握紧……再松开，手会变得软软的</div><div id="lCtl"></div>`;
+  let times=0;
+  const ctl=holdControl(document.getElementById('lBtn'), 3000,
+    ()=>{ document.getElementById('lem').classList.add('sq'); setGuide('用力挤！挤挤柠檬汁 💪'); },
+    setRing,
+    ()=>{ const lem=document.getElementById('lem'); lem.classList.remove('sq'); times++;
+      document.querySelectorAll('#lDots i').forEach((d,i)=>d.classList.toggle('on',i<times));
+      setGuide('松开手～ 手软软的，好舒服。'); tone([440,392],.3,1.2);
+      if(times<3) later(()=>{ ctl.reset(); setGuide(`再来一次，第 ${times+1} 个柠檬`); },2600);
+      else later(()=>{ setGuide('三个柠檬都挤好啦！身体放松了。'); hearts('🍋',5); tone([523,659,784],.25);
+        document.getElementById('lCtl').innerHTML=doneButtons('actLemon()'); },2000);
+    },
+    ()=>{ document.getElementById('lem').classList.remove('sq'); }
+  );
+  say('按住柠檬，用力握紧小拳头。');
+}
+
+/* 5. 星星瓶 */
+let jarRAF=null;
+function actJar(){
+  const body=document.getElementById('actBody');
+  body.innerHTML=`<div class="guide" id="guide">摇一摇星星瓶，看亮片慢慢落下来</div>
+    <div class="jar"><canvas id="jc"></canvas></div>
+    <div class="btns"><button class="big-btn" id="jShake">🫙 摇一摇</button></div>
+    <div class="sub">亮片落下来的时候，呼吸也慢慢变慢</div>`;
+  const cv=document.getElementById('jc'), ctx=cv.getContext('2d');
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  const W=300, H=400; cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+  const cols=['#ffd56b','#f59aa8','#9cc3ea','#9ed8b8','#c3b0e6','#ffffff','#ffbf7d'];
+  const inner={x:40,y:78,w:220,h:296};
+  const P=Array.from({length:170},()=>({x:inner.x+Math.random()*inner.w, y:inner.y+inner.h-6-Math.random()*20, vx:0, vy:0, r:2+Math.random()*3.5, c:cols[Math.floor(Math.random()*cols.length)], a:Math.random()*6, star:Math.random()<.25}));
+  let still=0;
+  const star=(x,y,r)=>{ctx.beginPath(); for(let i=0;i<10;i++){const rr=i%2?r*.45:r*1.3, an=Math.PI/5*i-Math.PI/2; ctx.lineTo(x+Math.cos(an)*rr, y+Math.sin(an)*rr);} ctx.closePath(); ctx.fill();};
+  const draw=()=>{
+    ctx.clearRect(0,0,W,H);
+    // 瓶子
+    ctx.fillStyle='#d9c6a3'; ctx.beginPath(); ctx.roundRect(92,16,116,40,12); ctx.fill();
+    ctx.fillStyle='#e9dcc0'; ctx.beginPath(); ctx.roundRect(92,16,116,14,8); ctx.fill();
+    ctx.fillStyle='rgba(200,225,245,.55)'; ctx.strokeStyle='#b9cfe0'; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.roundRect(30,56,240,330,46); ctx.fill(); ctx.stroke();
+    const grd=ctx.createLinearGradient(0,70,0,380); grd.addColorStop(0,'rgba(120,150,210,.35)'); grd.addColorStop(1,'rgba(150,110,200,.45)');
+    ctx.fillStyle=grd; ctx.beginPath(); ctx.roundRect(38,70,224,308,40); ctx.fill();
+    for(const p of P){
+      p.a+=0.03; ctx.globalAlpha=.75+.25*Math.sin(p.a); ctx.fillStyle=p.c;
+      if(p.star) star(p.x,p.y,p.r); else {ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();}
+    }
+    ctx.globalAlpha=1;
+    ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); ctx.roundRect(52,90,18,230,9); ctx.fill();
+  };
+  const step=()=>{
+    let moving=0;
+    for(const p of P){
+      p.vy+=0.012; p.vx*=0.985; p.vy*=0.985; p.vx+=(Math.random()-.5)*0.02;
+      p.x+=p.vx; p.y+=p.vy;
+      const bottom=inner.y+inner.h-p.r-2;
+      if(p.x<inner.x+p.r){p.x=inner.x+p.r; p.vx*=-.5;} if(p.x>inner.x+inner.w-p.r){p.x=inner.x+inner.w-p.r; p.vx*=-.5;}
+      if(p.y<inner.y+p.r){p.y=inner.y+p.r; p.vy*=-.5;}
+      if(p.y>bottom - p.layer){p.y=bottom-p.layer; p.vy=0; p.vx*=.8;}
+      if(Math.abs(p.vy)>.05) moving++;
+    }
+    draw();
+    if(moving===0 && still++>60){ jarRAF=null; return; }
+    jarRAF=requestAnimationFrame(step);
+  };
+  P.forEach(p=>p.layer=Math.random()*22);
+  draw();
+  let shakes=0;
+  document.getElementById('jShake').onclick=()=>{
+    still=0; shakes++;
+    P.forEach(p=>{ p.vx=(Math.random()-.5)*7; p.vy=-2-Math.random()*6; p.y=inner.y+inner.h*.3+Math.random()*inner.h*.6; });
+    const jar=document.querySelector('.jar'); jar.animate([{transform:'rotate(0)'},{transform:'rotate(-6deg)'},{transform:'rotate(6deg)'},{transform:'rotate(0)'}],{duration:600});
+    tone([784,988,1175],.08,.8,.04);
+    setGuide('看呀……亮片在慢慢、慢慢地往下落……');
+    if(!jarRAF) jarRAF=requestAnimationFrame(step);
+  };
+  say('摇一摇星星瓶，看亮片慢慢落下来。');
+}
+
+/* ================= 我的心情 ================= */
+const RESP={
+  happy:'你很开心！小恐龙也替你开心。可以把开心的事说给家里人听。',
+  sad:'你有点难过。没关系，难过是可以的。我们一起抱抱自己好吗？',
+  angry:'你有点生气。生气是可以的，但是不打人、不扔东西。我们一起挤挤柠檬吧。',
+  scared:'你有点害怕。找一个大人在身边，我们一起慢慢数到5。',
+  surprised:'你很惊讶！发生了什么事呢？我们先慢慢吸一口气。',
+  calm:'你很平静。真好！记住这个舒服的感觉。',
+};
+function renderFeel(){
+  document.getElementById('feelQ').textContent='你现在是什么心情？';
+  const g=document.getElementById('feelGrid'); g.style.display='';
+  g.innerHTML=EMO_KEYS.map(k=>faceCard(k)).join('');
+  g.querySelectorAll('button').forEach(b=>b.onclick=()=>feelPick(b.dataset.k));
+  document.getElementById('feelResp').style.display='none';
+  renderDiary();
+  say('你现在是什么心情？点一点告诉小恐龙。');
+}
+function feelPick(k){
+  const e=EMO[k];
+  const diary=store.get('diary',[]);
+  diary.push({k, t:Date.now()}); while(diary.length>14) diary.shift(); store.set('diary',diary);
+  document.getElementById('feelGrid').style.display='none';
+  document.getElementById('feelQ').textContent=`我现在觉得：${e.name}`;
+  const r=document.getElementById('feelResp'); r.style.display='flex';
+  r.innerHTML=`<div class="stagebox" style="background:${e.bg}"><div class="dw" id="fDino"></div></div>
+    <div class="scene">${RESP[k]}</div>
+    <div class="btns">${e.act?`<button class="big-btn" id="fAct">${ACTS[e.act]}</button>`:''}<button class="big-btn alt" id="fBack">换一个心情</button></div>`;
+  dinoInto(document.getElementById('fDino'),k);
+  if(e.act) document.getElementById('fAct').onclick=()=>startAct(e.act,'feel');
+  document.getElementById('fBack').onclick=renderFeel;
+  tone(e.tone,.25); say(RESP[k]);
+  renderDiary();
+}
+function renderDiary(){
+  const d=store.get('diary',[]).slice(-7);
+  const WD='日一二三四五六';
+  const el=document.getElementById('diary');
+  if(!d.length){ el.innerHTML=`<div class="sub">还没有记录，点上面的小恐龙告诉我吧</div>`; return; }
+  el.innerHTML=d.map(x=>{const dt=new Date(x.t); return `<div class="dday"><div class="face">${dinoSVG(x.k,undefined,true)}</div>${dt.getMonth()+1}/${dt.getDate()} 周${WD[dt.getDay()]}<br><b style="color:var(--ink)">${EMO[x.k].name}</b></div>`;}).join('');
+}
+
+/* ================= 启动 ================= */
+renderHome();
+</script>
+</body>
+</html>
