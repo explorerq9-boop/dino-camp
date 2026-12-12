@@ -7,8 +7,8 @@
 <title>恐龙挖化石</title>
 <style>
 :root{
-  --bg:#f4ead6; --card:#fffaf0; --ink:#4a3f33; --soft:#8a7b68; --sand:#e2c48e; --sand2:#cfa96d;
-  --green:#7fb069; --green-d:#5e9150; --gold:#f0c35a; --shadow:0 6px 0 rgba(90,65,30,.10), 0 10px 24px rgba(90,65,30,.08);
+  --bg:#f4ead6; --card:#fffaf0; --ink:#4a3f33; --soft:#6b5b46; --sand:#e2c48e; --sand2:#cfa96d;
+  --green:#48783b; --green-d:#345e2b; --gold:#f0c35a; --shadow:0 6px 0 rgba(90,65,30,.10), 0 10px 24px rgba(90,65,30,.08);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;
@@ -25,7 +25,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:none;touch-action
 .round:active,.btn:active,.site:active,.tool:active{transform:translateY(3px)}
 .btn{background:var(--green);color:#fff;font-size:clamp(19px,4.4vw,24px);font-weight:800;padding:13px 28px;border-radius:40px;box-shadow:0 6px 0 var(--green-d);letter-spacing:1px}
 .btn.alt{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-.btn.gold{background:#eab04c;box-shadow:0 6px 0 #c98f2f}
+.btn.gold{background:#eab04c;color:#49320d;box-shadow:0 6px 0 #c98f2f}
 .msg{min-height:1.6em;font-size:clamp(17px,4vw,22px);text-align:center;line-height:1.45;margin:2px 8px 6px;max-width:760px;flex:none;transition:opacity .3s}
 
 /* ---------- 首页 ---------- */
@@ -47,7 +47,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:none;touch-action
 .play{flex:1;width:100%;max-width:1200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:0}
 .pitwrap{position:relative;flex:none;border-radius:30px;padding:12px;background:linear-gradient(#b98d55,#9c7240);box-shadow:var(--shadow), inset 0 2px 0 rgba(255,255,255,.25)}
 .pit{position:relative;border-radius:20px;overflow:hidden;touch-action:none;box-shadow:inset 0 4px 14px rgba(60,35,10,.35)}
-.pit canvas,.pit svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pit canvas,.pit #bones{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pit #fx{cursor:none}
 .brushIc{position:absolute;width:64px;height:64px;pointer-events:none;left:0;top:0;transform-origin:20% 85%;display:none;z-index:5;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 .side{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
@@ -508,7 +508,7 @@ function tone(freqs,gap=.13,vol=.07,type='sine',dur=.9){if(!SAVE.snd)return;cons
     g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.exponentialRampToValueAtTime(.0008,t+dur);
     o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05);});}
 const sFound=()=>tone([659,784,988,1319],.11,.06);
-const sPlace=()=>{tone([196],0,.08,'triangle',.25);setTimeout(()=>tone([784,988],.1,.05),80)};
+const sPlace=()=>{tone([196],0,.08,'triangle',.25);later(()=>tone([784,988],.1,.05),80)};
 const sBack=()=>tone([392,330],.14,.04);
 const sDone=()=>tone([523,659,784,1047,784,1047,1319],.16,.055,'sine',1.2);
 let brushNode=null;
@@ -527,9 +527,15 @@ document.querySelectorAll('.snd').forEach(b=>b.onclick=()=>{SAVE.snd=!SAVE.snd;s
 paintSnd();
 
 /* ================= 页面切换 ================= */
-let CUR=null;
-function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id));}
-function setMsg(id,t){const m=$(id);m.style.opacity=0;setTimeout(()=>{m.textContent=t;m.style.opacity=1},180)}
+let CUR=null,scene=0;
+// 即使回到同一画面，上一局的延时和动画也不能影响新一局。
+function inScene(fn){const token=scene;return ()=>{if(token===scene)fn()}}
+function later(fn,ms){setTimeout(inScene(fn),ms)}
+function show(id){
+  scene++;cancelDrag();
+  document.querySelectorAll('.fly,.drag').forEach(el=>{el.getAnimations().forEach(a=>a.cancel());el.remove()});
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id));}
+function setMsg(id,t){const m=$(id);m.style.opacity=0;later(()=>{m.textContent=t;m.style.opacity=1},180)}
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=goHome);
 function goHome(){stopDig();if('speechSynthesis' in window)speechSynthesis.cancel();buildHome();show('home')}
 
@@ -591,47 +597,66 @@ function placePieces(d,r){
     if(ok)return placed.sort((a,b)=>a.i-b.i);sc*=.95;}
   return d.pieces.map((pc,i)=>({i,x:60+(i%3)*140,y:70+Math.floor(i/3)*150,rot:0,sc:.5,hw:40,hh:40}));}
 function xf(pl,pc,x,y){const r=pl.rot*Math.PI/180,dx=(x-pc.box.cx)*pl.sc,dy=(y-pc.box.cy)*pl.sc;return [pl.x+dx*Math.cos(r)-dy*Math.sin(r),pl.y+dx*Math.sin(r)+dy*Math.cos(r)]}
+// 骨头在本局内不会移动。预先算好采样点，只读各自覆盖的那一小块沙层。
+function prepareSamples(p,pc){
+  const pixels=pc.samples.map(([x,y])=>xf(p,pc,x,y).map(v=>Math.round(v*RES)));
+  const xs=pixels.map(q=>q[0]),ys=pixels.map(q=>q[1]);
+  const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x+1,h=Math.max(...ys)-y+1;
+  // getImageData 在画布外返回透明像素，同样视为已刷开。
+  p.region={x,y,w,h,alpha:pixels.map(([px,py])=>((py-y)*w+px-x)*4+3)};
+}
 function startDig(i){
   const d=DINOS[i];CUR=d;const r=seeded(Date.now());
   const pl=placePieces(d,r);
-  digS={d,pl,found:new Set(),peek:new Set(),dragging:false,last:null,busy:false,idle:0,dirty:false,done:false,stamps:0};
+  pl.forEach(p=>prepareSamples(p,d.pieces[p.i]));
+  digS={d,pl,found:new Set(),peek:new Set(),pointer:null,last:null,idleSince:performance.now(),dirty:false,done:false,lastCheck:0};
   $('digTitle').textContent=SAVE.done[d.id]?`挖 ${d.name}`:`挖掘点 ${i+1}`;
   paintBed(r);paintSand(r);fctx.clearRect(0,0,fx.width,fx.height);
   bonesSvg.innerHTML=pl.map(p=>{const pc=d.pieces[p.i];return `<g id="pb${p.i}" transform="translate(${p.x} ${p.y}) rotate(${p.rot}) scale(${p.sc}) translate(${-pc.box.cx} ${-pc.box.cy})"><g class="imp" style="display:none">${boneSVG(pc,'imprint')}</g><g class="real">${boneSVG(pc)}</g></g>`}).join('');
   $('tray').innerHTML=d.pieces.map((pc,k)=>`<div class="slot" id="slot${k}" title="${pc.name}">${pieceSVG(pc,'ghost',6)}</div>`).join('');
   $('toBuild').style.display='none';
   paintTools();updCount();show('dig');
-  requestAnimationFrame(()=>{layoutPit();});
+  requestAnimationFrame(inScene(layoutPit));
   setMsg('digMsg','用刷子在沙子上轻轻刷一刷 👆');
   speak(`这里埋着 ${d.pieces.length} 块恐龙骨头。用刷子轻轻刷开沙子吧！`);
-  digLoop(++digTok);}
-function stopDig(){if(digS){digS.done=true}brushSound(false);$('brushIc').style.display='none'}
+  digLoop(scene);}
+function stopDig(){if(digS)digS.done=true;endBrush();clearHint();parts.length=0;$('brushIc').style.display='none'}
 function updCount(){if(!digS)return;$('digCount').textContent=`找到 ${digS.found.size} / ${digS.d.pieces.length} 块骨头`}
 function paintTools(){$('bSmall').classList.toggle('on',!SAVE.big);$('bBig').classList.toggle('on',SAVE.big)}
 $('bSmall').onclick=()=>{SAVE.big=false;save();paintTools()};
 $('bBig').onclick=()=>{SAVE.big=true;save();paintTools()};
-window.addEventListener('resize',()=>{if($('dig').classList.contains('show'))layoutPit();if($('build').classList.contains('show'))layoutBoard()});
+function cancelInput(){endBrush();cancelDrag()}
+window.addEventListener('blur',cancelInput);
+window.addEventListener('resize',()=>{cancelInput();if($('dig').classList.contains('show'))layoutPit();if($('build').classList.contains('show'))layoutBoard()});
 function pitPos(e){const r=fx.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*PW,y:(e.clientY-r.top)/r.height*PH,sx:e.clientX-r.left,sy:e.clientY-r.top}}
 const parts=[];
 function stamp(x,y){const R=brushR(),c=sctx;c.save();c.setTransform(RES,0,0,RES,0,0);c.globalCompositeOperation='destination-out';
   const g=c.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,'rgba(0,0,0,.34)');g.addColorStop(.6,'rgba(0,0,0,.2)');g.addColorStop(1,'rgba(0,0,0,0)');
   c.fillStyle=g;c.beginPath();c.arc(x,y,R,0,7);c.fill();c.restore();
   if(parts.length<160&&Math.random()<.7)for(let k=0;k<2;k++){const a=rnd(0,6.28),sp=rnd(.6,2.2);parts.push({x:x+Math.cos(a)*R*.5,y:y+Math.sin(a)*R*.5,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-.6,life:1,r:rnd(.8,2.2),c:Math.random()<.5?'#e9cc95':'#d2ad6f'})}
-  digS.dirty=true;digS.stamps++;}
+  digS.dirty=true;}
 function brushTo(p){const s=digS;if(!s.last){stamp(p.x,p.y);s.last=p;return}
   const dx=p.x-s.last.x,dy=p.y-s.last.y,dist=Math.hypot(dx,dy),step=Math.max(3,brushR()*.22);
   if(dist<step)return;const n=Math.ceil(dist/step);for(let k=1;k<=n;k++)stamp(s.last.x+dx*k/n,s.last.y+dy*k/n);
   brushWiggle(Math.min(1,dist/20));s.last=p;}
 function moveIcon(p,down){const ic=$('brushIc');ic.style.display='block';const sz=Math.max(48,Math.min(72,fx.getBoundingClientRect().width*.12));ic.style.width=ic.style.height=sz+'px';
   ic.style.transform=`translate(${p.sx-sz*.2}px,${p.sy-sz*.85}px) rotate(${down?Math.sin(Date.now()/60)*10:0}deg)`;}
-fx.addEventListener('pointerdown',e=>{if(!digS||digS.done)return;ac();fx.setPointerCapture(e.pointerId);digS.dragging=true;digS.last=null;digS.idle=0;const p=pitPos(e);brushTo(p);moveIcon(p,true);brushSound(true);clearHint()});
-fx.addEventListener('pointermove',e=>{if(!digS||digS.done)return;const p=pitPos(e);moveIcon(p,digS.dragging);if(digS.dragging){brushTo(p);digS.idle=0}});
-['pointerup','pointercancel'].forEach(t=>fx.addEventListener(t,e=>{if(!digS)return;digS.dragging=false;digS.last=null;brushSound(false);if(e.pointerType!=='mouse')$('brushIc').style.display='none'}));
+fx.addEventListener('pointerdown',e=>{if(!digS||digS.done||digS.pointer!==null||e.button!==0)return;
+  ac();fx.setPointerCapture(e.pointerId);digS.pointer=e.pointerId;const p=pitPos(e);brushTo(p);moveIcon(p,true);brushSound(true);clearHint()});
+fx.addEventListener('pointermove',e=>{if(!digS||digS.done)return;
+  if(digS.pointer===e.pointerId){const p=pitPos(e);moveIcon(p,true);brushTo(p)}
+  else if(digS.pointer===null&&e.pointerType==='mouse')moveIcon(pitPos(e),false)});
+function endBrush(e){
+  if(!digS||digS.pointer===null||(e&&e.pointerId!==digS.pointer))return;
+  const id=digS.pointer;digS.pointer=null;digS.last=null;digS.idleSince=performance.now();brushSound(false);
+  if(fx.hasPointerCapture(id))fx.releasePointerCapture(id);
+  if(e?.pointerType!=='mouse'||e.type!=='pointerup')$('brushIc').style.display='none';
+}
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>fx.addEventListener(t,endBrush));
 fx.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')$('brushIc').style.display='none'});
-let lastCheck=0,hint=null;
+let hint=null;
 function clearHint(){hint=null}
-let digTok=0;
-function digLoop(tok){if(!digS||digS.done||tok!==digTok)return;requestAnimationFrame(()=>digLoop(tok));const now=performance.now();
+function digLoop(tok){if(!digS||digS.done||tok!==scene)return;requestAnimationFrame(()=>digLoop(tok));const now=performance.now();
   // 粒子 + 提示光圈
   fctx.setTransform(RES,0,0,RES,0,0);fctx.clearRect(0,0,PW,PH);
   for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.x+=q.vx;q.y+=q.vy;q.vy+=.08;q.vx*=.96;q.life-=.03;if(q.life<=0){parts.splice(i,1);continue}
@@ -645,13 +670,15 @@ function digLoop(tok){if(!digS||digS.done||tok!==digTok)return;requestAnimationF
   digS.pl.forEach(p=>{if(digS.found.has(p.i)||!p.vis||p.vis<.2)return;const t=now/1000+p.i;const a=.25+.2*Math.sin(t*2);
     const [sx,sy]=[p.x+Math.cos(t*.7)*p.hw*.5,p.y+Math.sin(t*.9)*p.hh*.5];fctx.fillStyle=`rgba(255,255,240,${a})`;
     fctx.beginPath();fctx.moveTo(sx,sy-5);fctx.lineTo(sx+1.3,sy-1.3);fctx.lineTo(sx+5,sy);fctx.lineTo(sx+1.3,sy+1.3);fctx.lineTo(sx,sy+5);fctx.lineTo(sx-1.3,sy+1.3);fctx.lineTo(sx-5,sy);fctx.lineTo(sx-1.3,sy-1.3);fctx.fill()});
-  if(digS.dirty&&now-lastCheck>160){lastCheck=now;digS.dirty=false;checkBones()}
-  if(!digS.dragging){digS.idle+=1/60;if(digS.idle>28&&!hint&&!digS.busy){digS.idle=0;showHint(true)}}}
-function checkBones(){const s=digS,d=s.d;const img=sctx.getImageData(0,0,sand.width,sand.height).data;
-  s.pl.forEach(p=>{if(s.found.has(p.i))return;const pc=d.pieces[p.i];let clear=0;
-    pc.samples.forEach(([x,y])=>{const [X,Y]=xf(p,pc,x,y);const ix=Math.round(X*RES),iy=Math.round(Y*RES);
-      if(ix<0||iy<0||ix>=sand.width||iy>=sand.height){clear++;return}if(img[(iy*sand.width+ix)*4+3]<90)clear++;});
-    p.vis=clear/pc.samples.length;
+  if(digS.dirty&&now-digS.lastCheck>160){digS.lastCheck=now;digS.dirty=false;checkBones()}
+  if(digS.pointer===null&&now-digS.idleSince>28000&&!hint){digS.idleSince=now;showHint(true)}}
+function checkBones(){const s=digS;
+  // 先读完，再让已发现的骨头吹开周围的沙子，避免改变同一轮其他骨头的判定。
+  s.pl.forEach(p=>{if(s.found.has(p.i))return;
+    const {x,y,w,h,alpha}=p.region,img=sctx.getImageData(x,y,w,h).data;
+    let clear=0;for(const index of alpha)if(img[index]<90)clear++;
+    p.vis=clear/alpha.length;});
+  s.pl.forEach(p=>{if(s.found.has(p.i))return;
     if(p.vis>.22&&!s.peek.has(p.i)&&s.peek.size===0&&s.found.size===0){s.peek.add(p.i);setMsg('digMsg','咦，露出一点点骨头了！继续刷 ✨');speak('咦，露出一点点骨头了！继续刷。')}
     if(p.vis>=.74)foundBone(p);});}
 function foundBone(p){const s=digS,pc=s.d.pieces[p.i];s.found.add(p.i);updCount();
@@ -663,7 +690,7 @@ function foundBone(p){const s=digS,pc=s.d.pieces[p.i];s.found.add(p.i);updCount(
   setMsg('digMsg',all?`全部找到啦！一共 ${s.d.pieces.length} 块骨头 🎉`:`找到了！是${pc.name} 🦴`);
   speak(all?`太棒了！${s.d.pieces.length} 块骨头全部找到啦！我们去把它拼起来吧。`:`找到了！是${pc.name}。`);
   const g=$('pb'+p.i);
-  setTimeout(()=>{ // 飞进托盘
+  later(()=>{ // 飞进托盘
     const pr=$('pit').getBoundingClientRect(),k=pr.width/PW,slot=$('slot'+p.i),sr=slot.getBoundingClientRect();
     const fly=document.createElement('div');fly.className='fly';const w=pc.box.w*p.sc*k,h=pc.box.h*p.sc*k;
     fly.style.width=w+'px';fly.style.height=h+'px';fly.innerHTML=pieceSVG(pc,'bone',0).replace('<svg','<svg style="width:100%;height:100%;overflow:visible"');
@@ -673,8 +700,8 @@ function foundBone(p){const s=digS,pc=s.d.pieces[p.i];s.found.add(p.i);updCount(
     const an=fly.animate([{transform:`translate(${x0}px,${y0}px) rotate(${p.rot}deg) scale(1)`},
       {transform:`translate(${x0}px,${y0-30}px) rotate(${p.rot*.5}deg) scale(1.12)`,offset:.3},
       {transform:`translate(${x1}px,${y1}px) rotate(0deg) scale(${fs})`}],{duration:1100,easing:'cubic-bezier(.45,0,.3,1)',fill:'forwards'});
-    an.onfinish=()=>{fly.remove();slot.classList.add('got');slot.innerHTML=pieceSVG(pc,'bone',6);
-      if(all){$('toBuild').style.display='';setTimeout(()=>{if(digS&&!digS.done&&$('dig').classList.contains('show'))goBuild()},3200)}};
+    an.onfinish=inScene(()=>{fly.remove();slot.classList.add('got');slot.innerHTML=pieceSVG(pc,'bone',6);
+      if(all){$('toBuild').style.display='';later(goBuild,3200)}});
   },650);}
 function showHint(auto){const s=digS;if(!s)return;const left=s.pl.filter(p=>!s.found.has(p.i));if(!left.length)return;
   left.sort((a,b)=>(b.vis||0)-(a.vis||0));const p=left[0];hint={x:p.x,y:p.y,r:Math.max(p.hw,p.hh)*.9+12,t0:performance.now()};
@@ -689,8 +716,9 @@ function layoutBoard(){const wrap=$('boardwrap'),play=$('buildPlay'),side=$('bsi
   const r=play.getBoundingClientRect();let aw=r.width-20,ah=r.height-20;
   if(land)aw-=side.getBoundingClientRect().width+14;else ah-=side.getBoundingClientRect().height+10;
   let w=Math.min(aw,ah*400/262,900);w=Math.max(240,w);$('board').style.width=w+'px';$('board').style.height=(w*262/400)+'px';}
-function goBuild(){stopDig();const d=CUR;
-  B={d,placed:new Set(),sel:null,done:false};
+function goBuild(){if(!digS||digS.done||digS.found.size!==digS.d.pieces.length)return;
+  stopDig();const d=CUR;
+  B={d,placed:new Set(),remaining:d.pieces.length,sel:null,done:false};
   $('buildTitle').textContent='拼骨架';
   const bd=$('board');
   bd.innerHTML=`<defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(160,130,80,.08)" stroke-width="1"/></pattern></defs>
@@ -701,7 +729,7 @@ function goBuild(){stopDig();const d=CUR;
   $('btray').innerHTML=order.map(i=>`<div class="piece" data-i="${i}" aria-label="${d.pieces[i].name}">${pieceSVG(d.pieces[i],'bone',6)}</div>`).join('');
   $('btray').style.display='';$('info').classList.remove('show');
   document.querySelectorAll('#btray .piece').forEach(pe=>pe.addEventListener('pointerdown',pieceDown));
-  show('build');requestAnimationFrame(layoutBoard);
+  show('build');requestAnimationFrame(inScene(layoutBoard));
   setMsg('buildMsg','把骨头拖到一样形状的地方 🦴');
   speak('把每块骨头，放到形状一样的地方。也可以先点一下骨头，再点发光的地方。');}
 function glowTarget(i,on){const L=$('glowL');L.innerHTML='';if(!on)return;const pc=B.d.pieces[i];
@@ -709,28 +737,39 @@ function glowTarget(i,on){const L=$('glowL');L.innerHTML='';if(!on)return;const 
   L.innerHTML=`<g class="glow">${prims.map(p=>el(p,'#f3c64f',4.5)).join('')}${prims.map(p=>el(p,'#fff3c4',1)).join('')}</g>`;}
 function boardK(){const r=$('board').getBoundingClientRect();return {r,k:r.width/400}}
 let drag=null;
-function pieceDown(e){if(!B||B.done)return;ac();const pe=e.currentTarget,i=+pe.dataset.i;if(B.placed.has(i))return;
+function pieceDown(e){if(!B||B.done||drag||e.button!==0)return;ac();const pe=e.currentTarget,i=+pe.dataset.i;if(B.placed.has(i))return;
   e.preventDefault();pe.setPointerCapture(e.pointerId);
-  drag={pe,i,x0:e.clientX,y0:e.clientY,moved:false,el:null,touch:e.pointerType!=='mouse'};
-  pe.onpointermove=pieceMove;pe.onpointerup=pieceUp;pe.onpointercancel=pieceUp;}
+  drag={pe,i,pointer:e.pointerId,x0:e.clientX,y0:e.clientY,moved:false,touch:e.pointerType!=='mouse'};
+  pe.onpointermove=pieceMove;pe.onpointerup=pieceUp;pe.onpointercancel=pe.onlostpointercapture=cancelDrag;}
+function releaseDrag(e){
+  if(!drag||(e&&e.pointerId!==drag.pointer))return;
+  const d=drag;drag=null;
+  d.pe.onpointermove=d.pe.onpointerup=d.pe.onpointercancel=d.pe.onlostpointercapture=null;
+  if(d.pe.hasPointerCapture(d.pointer))d.pe.releasePointerCapture(d.pointer);
+  return d;
+}
+function cancelDrag(e){
+  const d=releaseDrag(e);if(!d||!d.moved)return;
+  d.de.remove();d.pe.style.opacity='';selectPiece(null);
+}
 function makeDragEl(i){const pc=B.d.pieces[i],{k}=boardK(),pad=4;const de=document.createElement('div');de.className='drag';
   const w=(pc.box.w+pad*2)*k,h=(pc.box.h+pad*2)*k;de.style.width=w+'px';de.style.height=h+'px';de.innerHTML=pieceSVG(pc,'bone',pad).replace('<svg','<svg style="width:100%;height:100%"');
   document.body.appendChild(de);return {de,w,h};}
-function pieceMove(e){if(!drag)return;const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
+function pieceMove(e){if(!drag||drag.pointer!==e.pointerId)return;const dx=e.clientX-drag.x0,dy=e.clientY-drag.y0;
   if(!drag.moved&&Math.hypot(dx,dy)>10){drag.moved=true;const m=makeDragEl(drag.i);Object.assign(drag,m);drag.pe.style.opacity=.25;selectPiece(drag.i,true)}
   if(drag.moved){const oy=drag.touch?-Math.min(50,drag.h*.35):0;drag.cx=e.clientX;drag.cy=e.clientY+oy;drag.de.style.transform=`translate(${drag.cx-drag.w/2}px,${drag.cy-drag.h/2}px) scale(1.04)`}}
-function pieceUp(e){if(!drag)return;const d=drag;drag=null;d.pe.onpointermove=d.pe.onpointerup=d.pe.onpointercancel=null;
+function pieceUp(e){const d=releaseDrag(e);if(!d)return;
   if(!d.moved){selectPiece(B.sel===d.i?null:d.i);return}
   const pc=B.d.pieces[d.i],{r,k}=boardK();const tx=r.left+pc.box.cx*k,ty=r.top+pc.box.cy*k;
   const tol=Math.max(56,r.width*.15);
   if(Math.hypot(d.cx-tx,d.cy-ty)<tol){snapIn(d.i,d.de,d.cx,d.cy)}
   else{// 轻轻飘回去
     const pr=d.pe.getBoundingClientRect();const an=d.de.animate([{transform:`translate(${d.cx-d.w/2}px,${d.cy-d.h/2}px) scale(1.04)`},{transform:`translate(${pr.left+pr.width/2-d.w/2}px,${pr.top+pr.height/2-d.h/2}px) scale(${Math.min(pr.width/d.w,pr.height/d.h)*.85})`}],{duration:520,easing:'ease-in-out',fill:'forwards'});
-    an.onfinish=()=>{d.de.remove();d.pe.style.opacity=''};sBack();
+    an.onfinish=inScene(()=>{d.de.remove();d.pe.style.opacity=''});sBack();
     selectPiece(d.i,true);setMsg('buildMsg','差一点点！放到发光的地方试试 ✨');speak('差一点点，放到发光的地方试试。');}}
 function selectPiece(i,keep){B.sel=i;document.querySelectorAll('#btray .piece').forEach(p=>p.classList.toggle('sel',+p.dataset.i===i));glowTarget(i,i!=null);
   if(i!=null&&!keep){setMsg('buildMsg',`${B.d.pieces[i].name}要放在发光的地方 ✨`);speak(`${B.d.pieces[i].name}，要放在发光的地方。`)}}
-$('board').addEventListener('pointerdown',e=>{if(!B||B.done||B.sel==null)return;const pc=B.d.pieces[B.sel],{r,k}=boardK();
+$('board').addEventListener('pointerdown',e=>{if(!B||B.done||drag||B.sel==null||e.button!==0)return;const pc=B.d.pieces[B.sel],{r,k}=boardK();
   const x=(e.clientX-r.left)/k,y=(e.clientY-r.top)/k;const b=pc.box;
   if(x>b.x-14&&x<b.x+b.w+14&&y>b.y-14&&y<b.y+b.h+14){const pe=document.querySelector(`#btray .piece[data-i="${B.sel}"]`),pr=pe.getBoundingClientRect();const m=makeDragEl(B.sel);
     pe.style.opacity=.25;snapIn(B.sel,m.de,pr.left+pr.width/2,pr.top+pr.height/2,m)}
@@ -738,16 +777,17 @@ $('board').addEventListener('pointerdown',e=>{if(!B||B.done||B.sel==null)return;
 function snapIn(i,de,cx,cy,m){const pc=B.d.pieces[i],{r,k}=boardK(),pad=4;const w=(pc.box.w+pad*2)*k,h=(pc.box.h+pad*2)*k;
   const x1=r.left+(pc.box.x-pad)*k,y1=r.top+(pc.box.y-pad)*k;
   B.placed.add(i);glowTarget(null,false);B.sel=null;document.querySelectorAll('#btray .piece').forEach(p=>p.classList.remove('sel'));
+  // 最后一块放对时就保存；不依赖复活动画播放完，也不会因几块同时归位重复计数。
+  if(B.placed.size===B.d.pieces.length){B.done=true;const id=B.d.id;SAVE.done[id]=(SAVE.done[id]||0)+1;save()}
   const an=de.animate([{transform:`translate(${cx-w/2}px,${cy-h/2}px) scale(${m?.5:1.04})`},{transform:`translate(${x1}px,${y1}px) scale(1)`}],{duration:m?650:320,easing:'cubic-bezier(.3,.7,.4,1)',fill:'forwards'});
-  an.onfinish=()=>{de.remove();$('pl'+i).innerHTML=boneSVG(pc);$('gh'+i).style.opacity=0;
+  an.onfinish=inScene(()=>{de.remove();$('pl'+i).innerHTML=boneSVG(pc);$('gh'+i).style.opacity=0;
     const pe=document.querySelector(`#btray .piece[data-i="${i}"]`);if(pe)pe.classList.add('used');sPlace();
-    const left=B.d.pieces.length-B.placed.size;
-    if(!left)finishBuild();else{setMsg('buildMsg',`放好了！还有 ${left} 块 🦴`);speak(`${pc.name}放好了！`)}};}
-function finishBuild(){B.done=true;const d=B.d;setMsg('buildMsg','骨架拼好啦！看，恐龙要醒过来了……');speak('骨架拼好啦！看，恐龙要醒过来了。');
-  sDone();setTimeout(()=>{$('btray').style.display='none';
-    const fl=$('fleshL');fl.innerHTML=`<g class="breath">${fleshSVG(d)}</g>`;requestAnimationFrame(()=>{fl.style.opacity=1});
-    setTimeout(()=>{$('placedL').style.transition='opacity 1.5s';$('placedL').style.opacity=0;
-      SAVE.done[d.id]=(SAVE.done[d.id]||0)+1;save();
+    const left=--B.remaining;
+    if(!left)finishBuild();else{setMsg('buildMsg',`放好了！还有 ${left} 块 🦴`);speak(`${pc.name}放好了！`)}});}
+function finishBuild(){const d=B.d;setMsg('buildMsg','骨架拼好啦！看，恐龙要醒过来了……');speak('骨架拼好啦！看，恐龙要醒过来了。');
+  sDone();later(()=>{$('btray').style.display='none';
+    const fl=$('fleshL');fl.innerHTML=`<g class="breath">${fleshSVG(d)}</g>`;requestAnimationFrame(inScene(()=>{fl.style.opacity=1}));
+    later(()=>{$('placedL').style.transition='opacity 1.5s';$('placedL').style.opacity=0;
       const fact=d.facts[(SAVE.done[d.id]-1)%d.facts.length];
       $('infoName').textContent=d.name;$('infoFact').textContent=fact;$('info').classList.add('show');layoutBoard();
       setMsg('buildMsg',`是${d.name}！它复活啦 🎉`);speak(`是${d.name}！${fact}`);
