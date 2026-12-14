@@ -6,11 +6,13 @@ import {createEnv} from './env.js';
 import {createHome, DECOR} from './home.js';
 import {createKid} from './kid.js';
 import {SEASONS, SEASON, createFlakes} from './season.js';
-import {RNG, WATER_Y, H, biomeAt, BIOMES, CH, createWorld, makeKind, buildWater, buildSky, WIND, NEAR} from './world.js';
+import {RNG, WATER_Y, H, biomeAt, BIOMES, CH, createWorld, makeKind, buildWater, buildSky, WIND, NEAR, FOCUS, FOCUSR} from './world.js';
 import {FOOD, FOOD_KEYS, makeFood} from './food.js';
 import {createPlay} from './play.js';
 import {createMusic} from './music.js';
 import {createFun} from './fun.js';
+import {installToon} from './style.js';
+installToon();
 
 const $ = id => document.getElementById(id);
 const KEY = 'dinogrow3d_v1';
@@ -208,6 +210,10 @@ const keys = {};
 const keyName = e => (e.key || '').length === 1 ? e.key.toLowerCase() : e.key;
 addEventListener('keydown', e => { const k = keyName(e); keys[k] = true; if (!e.repeat && !G.paused && !G.fly) { if (k === ' ') G.jumpReq = G.t; if (k === 'Shift') G.dashReq = true; } if (e.key.startsWith('Arrow') || k === ' ') e.preventDefault(); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].includes(k)) { PL.tx = null; marker.visible = false; } });
 addEventListener('keyup', e => { keys[keyName(e)] = false; });
+// 按钮被按下去的样子（像真的按钮一样往下沉一点）
+{ const off = e => { for (const b of document.querySelectorAll('.press')) if (!e || e.type === 'blur' || b.dataset.pid == e.pointerId) b.classList.remove('press'); };
+  addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (b) { b.classList.add('press'); b.dataset.pid = e.pointerId; } }, true);
+  addEventListener('pointerup', off, true); addEventListener('pointercancel', off, true); addEventListener('blur', off); }
 $('callBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.fly) G.flyDown = 1; else callOut(); });
 $('callBtn').addEventListener('pointerup', () => { G.flyDown = 0; }); $('callBtn').addEventListener('pointerleave', () => { G.flyDown = 0; });
 $('danceBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.paused || G.fly) return; KID.dancing() ? KID.stopDance() : KID.startDance(); });
@@ -950,19 +956,20 @@ function frame(ts) {
   want.y = Math.max(want.y, H(want.x, want.z) + 1.2, WATER_Y + 1.2);
   if (!G.camInit) { camPos.copy(want); G.camInit = true; } else camPos.lerp(want, Math.min(1, dt * 5));
   camera.position.copy(camPos); camera.lookAt(camLook);
+  FOCUS.value.set(PL.x, y0 + PL.len * 0.32, PL.z); FOCUSR.value = 0.9 + PL.len * 0.55;
   // 阴影跟着玩家
   const sr = 18 + PL.len * 2.5; const sc = sun.shadow.camera; if (sc.right !== sr) { sc.left = -sr; sc.right = sr; sc.top = sr; sc.bottom = -sr; sc.near = 1; sc.far = 220; sc.updateProjectionMatrix(); }
   sun.target.position.set(PL.x, y0, PL.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 100);
   if (!G.paused) KID.updateDance(dt);
   G.skyo.sky.position.copy(camera.position); G.skyo.clouds.position.set(PL.x, 0, PL.z);
   if (PL.dashCD !== G.lastCD) { G.lastCD = PL.dashCD; const b = $('dashBtn'); b.classList.toggle('cd', PL.dashCD > 0); }
+  // 自动画质：太卡就降低分辨率和阴影
+  if (dt > 0.034) { slowT += dt; fastT = 0; } else { fastT += dt; slowT = Math.max(0, slowT - dt * 0.5); }
+  if (slowT > 2) { slowT = 0; if (PR > 1) { PR = 1; renderer.setPixelRatio(PR); } else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (PR > 0.7) { PR = 0.7; renderer.setPixelRatio(PR); } }
   renderer.render(scene, camera);
   G.drawnPaused = G.paused;
   if ((mapT += dt) > 0.2) { mapT = 0; drawMinimap(); WORLD.cull(PL.x, PL.z); }
   if ((saveT += dt) > 5) { saveT = 0; SV.px = PL.x; SV.pz = PL.z; save(); }
-  // 自动画质：太卡就降低分辨率和阴影
-  if (dt > 0.034) { slowT += dt; fastT = 0; } else { fastT += dt; slowT = Math.max(0, slowT - dt * 0.5); }
-  if (slowT > 2) { slowT = 0; if (PR > 1) { PR = 1; renderer.setPixelRatio(PR); } else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (PR > 0.7) { PR = 0.7; renderer.setPixelRatio(PR); } }
 }
 window.__G = {get KID() { return KID; }, get PLAY() { return PLAY; }, get FUN() { return FUN; }, MUSIC, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
 const unpause = () => { G.drawnPaused = false; };

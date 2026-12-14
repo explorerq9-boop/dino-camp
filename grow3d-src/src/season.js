@@ -26,9 +26,10 @@ export const GROUND_GLSL = `
   float grassy = smoothstep(0.0, 0.08, diffuseColor.g - diffuseColor.r);
   vec2 cell = floor(vWP.xz * 1.6); float r1 = hh(cell), r2 = hh(cell + 7.0); vec2 f = fract(vWP.xz * 1.6) - 0.5; float dotm = smoothstep(0.2, 0.1, length(f));
   vec3 fc = r2 < 0.33 ? vec3(1.0, 0.55, 0.75) : r2 < 0.66 ? vec3(1.0, 0.92, 0.35) : vec3(1.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb, fc, uSeason.x * grassy * dotm * step(0.88, r1) * above);
+  float nearK = smoothstep(42.0, 16.0, distance(vWP, cameraPosition));
+  diffuseColor.rgb = mix(diffuseColor.rgb, fc, uSeason.x * grassy * dotm * step(0.88, r1) * above * nearK);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.25, 1.0, 0.55), uSeason.y * grassy * 0.6);
-  diffuseColor.rgb = mix(diffuseColor.rgb, r2 < 0.5 ? vec3(0.9, 0.45, 0.15) : vec3(0.95, 0.7, 0.2), uSeason.y * grassy * dotm * step(0.75, r1) * above);
+  diffuseColor.rgb = mix(diffuseColor.rgb, r2 < 0.5 ? vec3(0.9, 0.45, 0.15) : vec3(0.95, 0.7, 0.2), uSeason.y * grassy * dotm * step(0.75, r1) * above * nearK);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.96, 1.0) * (0.95 + 0.05 * r1), uSeason.z * smoothstep(0.55, 0.85, wn.y) * above * 0.92); }`;
 // 恐龙：跟着季节换一点颜色（春天更鲜艳，秋天偏暖，冬天变浅、像换了冬毛）
 export const DINO_GLSL = `

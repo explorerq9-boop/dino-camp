@@ -7,8 +7,8 @@ const C = s => new THREE.Color(s);
 // 一天的关键时刻（0~1 循环）
 const KEYS = [
   {t: 0.00, top: '#5d84c9', hor: '#ffd3ae', fog: '#e9d6c6', sun: '#ffd2a0', si: 1.6, hs: '#e6e2ff', hg: '#b89a7a', hi: 1.15, ex: 1.0},   // 清晨
-  {t: 0.10, top: '#2985ea', hor: '#b8e6ff', fog: '#c4e6f8', sun: '#fff1d6', si: 2.5, hs: '#dff1ff', hg: '#c8a874', hi: 1.35, ex: 1.0},   // 白天
-  {t: 0.55, top: '#2985ea', hor: '#b8e6ff', fog: '#c4e6f8', sun: '#fff1d6', si: 2.5, hs: '#dff1ff', hg: '#c8a874', hi: 1.35, ex: 1.0},
+  {t: 0.10, top: '#3a8ff0', hor: '#cdeeff', fog: '#d2ecf8', sun: '#ffe6bd', si: 2.55, hs: '#b4d4ff', hg: '#dcbf8e', hi: 1.6, ex: 1.0},   // 白天：暖暖的阳光，影子是淡蓝色
+  {t: 0.55, top: '#3a8ff0', hor: '#cdeeff', fog: '#d2ecf8', sun: '#ffe6bd', si: 2.55, hs: '#b4d4ff', hg: '#dcbf8e', hi: 1.6, ex: 1.0},
   {t: 0.66, top: '#4a6cb5', hor: '#ffb07a', fog: '#f0c6a4', sun: '#ffaa66', si: 1.8, hs: '#ffe0c8', hg: '#b8876a', hi: 1.1, ex: 1.0},    // 日落
   {t: 0.74, top: '#1b2c66', hor: '#6a6fb0', fog: '#5b6aa6', sun: '#c8d2ff', si: 0.8, hs: '#a9b8f0', hg: '#5b5f7e', hi: 0.95, ex: 1.05},  // 傍晚
   {t: 0.80, top: '#0f1d48', hor: '#3c5890', fog: '#3f5a8c', sun: '#c2d0ff', si: 0.75, hs: '#9fb4ee', hg: '#4c5674', hi: 0.9, ex: 1.1},   // 夜里（月光）

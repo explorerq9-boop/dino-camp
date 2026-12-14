@@ -49,7 +49,7 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=h3(i).x,b=h3
   diffuseColor.rgb *= mix(1.1, 0.8, top); }
 ${DINO_GLSL}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-{ float rim = pow(1.0 - max(dot(normalize(vNormal), vec3(0.,0.,1.)),0.0), 3.0); totalEmissiveRadiance += diffuseColor.rgb*rim*0.12; }`);
+{ float rim = pow(1.0 - max(dot(normalize(vNormal), vec3(0.,0.,1.)),0.0), 2.6); totalEmissiveRadiance += mix(diffuseColor.rgb, vec3(1.0,0.95,0.85), 0.55)*rim*0.26; }`);
   };
   mat.customProgramCacheKey = () => 'dino'+pattern+(nat?'n':'');
 };
