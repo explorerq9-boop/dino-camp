@@ -8,6 +8,7 @@ import {createKid} from './kid.js';
 import {SEASONS, SEASON, createFlakes} from './season.js';
 import {RNG, WATER_Y, H, biomeAt, BIOMES, CH, createWorld, makeKind, buildWater, buildSky, WIND, NEAR} from './world.js';
 import {FOOD, FOOD_KEYS, makeFood} from './food.js';
+import {createPlay} from './play.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'dinogrow3d_v1';
@@ -75,7 +76,7 @@ async function loadGLB(path) {
 const G = {t: 0, paused: true, dance: false, items: [], npcs: [], prey: [], parts: [], curBiome: null};
 const PL = {x: -40, z: -40, dir: 0, vx: 0, vz: 0, D: null, len: 2, tx: null, tz: null, bump: 0, eatT: 0, scaleAnim: 1};
 
-let WORLD = null, LIFE = null, ENV = null, HOME = null, FLAKES = null, KID = null;
+let WORLD = null, LIFE = null, ENV = null, HOME = null, FLAKES = null, KID = null, PLAY = null;
 async function init() {
   const prog = (t) => { $('loadTxt').textContent = t; };
   prog('正在搭建世界…');
@@ -102,6 +103,7 @@ async function init() {
   for (let i = 0; i < FOOD_N; i++) spawnFood(false);
   KID = createKid({SV, G, PL, say, tone, burstAt, floatText, gainXP, save, H, bite, notesAt, questEvent, playerD: () => PL.D, nearDinos: r => G.npcs.filter(n => n.D.holder.visible && Math.hypot(n.x - PL.x, n.z - PL.z) < r)});
   HOME = createHome({world: WORLD, scene, PL, G, SV, MOB, tip, burstAt, floatText, tone, save, questEvent, findLand, blocked, glowTex: glowTex()});
+  PLAY = createPlay({scene, PL, G, SV, world: () => WORLD, blocked, burstAt, floatText, tip, tone, gainXP, questEvent, addFood, ripple: LIFE.ripple, save, npcLen: id => NPC_LEN[id], canTip: () => !$('tip').classList.contains('show') && !G.bookQ?.length});
   makeButterflies(); updHud(); applyMode(); newQuest(true);
   prog('正在准备画面…'); await new Promise(r => setTimeout(r, 30)); try { camera.position.set(PL.x, H(PL.x, PL.z) + 6, PL.z - 10); camera.lookAt(PL.x, 0, PL.z); renderer.compile(scene, camera); } catch (e) {}
   $('loading').style.display = 'none';
@@ -246,6 +248,7 @@ marker.visible = false; scene.add(marker);
 function blocked(x, z, r) {
   if (H(x, z) < -1.0) return true; // 太深的湖
   for (const s of WORLD.solidsNear(x, z)) { const rr = s.r + r * 0.6; if (Math.abs(s.x - x) < rr && Math.abs(s.z - z) < rr && Math.hypot(s.x - x, s.z - z) < rr) return s; }
+  if (PLAY) for (const s of PLAY.solids) { if (Math.hypot(s.x - x, s.z - z) < s.r + r * 0.6) return s; } // 球门柱
   return false;
 }
 const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -313,7 +316,7 @@ function updatePlayer(dt) {
   const mx = PL.x + Math.sin(PL.dir) * PL.len * 0.42, mz = PL.z + Math.cos(PL.dir) * PL.len * 0.42;
   const tierNow = SV.stage + 1;
   for (let i = G.items.length - 1; i >= 0; i--) {
-    const it = G.items[i], f = FOOD[it.type]; if (it.eaten) continue;
+    const it = G.items[i], f = FOOD[it.type]; if (it.eaten || it.fall) continue;
     const d = Math.hypot(it.x - mx, it.z - mz), reach = PL.len * 0.3 + f.r;
     const nearBody = Math.hypot(it.x - PL.x, it.z - PL.z) < PL.len * 0.7 + f.r;
     if (f.tier > tierNow) { it.lockVis = Math.hypot(it.x - PL.x, it.z - PL.z) < PL.len + 6; if ((d < reach || nearBody) && !it.told) { it.told = true; tip(`${f.icon} ${f.name}太大了，长大一点才能吃哦`); } continue; }
@@ -345,16 +348,22 @@ function spawnFood(near) {
     p = {x, z, h};
   }
   if (!p) return false;
-  const obj = makeFood(type); const y = f.water ? WATER_Y : p.h;
-  obj.position.set(p.x, y, p.z); obj.rotation.y = Math.random() * 6; scene.add(obj);
-  const it = {type, x: p.x, z: p.z, y, obj, ph: Math.random() * 6, eaten: 0};
+  const it = addFood(type, p.x, p.z);
   // 偶尔出现闪闪发光的金色食物
-  if (f.tier <= st && Math.random() < 0.05) { it.gold = true; const gm = new THREE.MeshStandardMaterial({color: '#ffd23f', emissive: '#ff9d00', emissiveIntensity: 0.45, metalness: 0.35, roughness: 0.3}); gm.userData.own = true;
+  if (f.tier <= st && Math.random() < 0.05) { it.gold = true; const obj = it.obj; const gm = new THREE.MeshStandardMaterial({color: '#ffd23f', emissive: '#ff9d00', emissiveIntensity: 0.45, metalness: 0.35, roughness: 0.3}); gm.userData.own = true;
     obj.userData.body.traverse(o => { if (o.isMesh) o.material = gm; }); obj.userData.body.scale.multiplyScalar(1.15); }
-  G.items.push(it); return true;
+  return true;
+}
+// 放一个食物；fallFrom = 从树上掉下来（落地之前不能吃）
+function addFood(type, x, z, o = {}) {
+  const f = FOOD[type], obj = makeFood(type), y = f.water ? WATER_Y : H(x, z);
+  obj.position.set(x, y, z); obj.rotation.y = Math.random() * 6; scene.add(obj);
+  const it = {type, x, z, y, obj, ph: Math.random() * 6, eaten: 0};
+  if (o.fallFrom !== undefined) { it.fall = {y: o.fallFrom, vy: 0, delay: o.delay || 0}; obj.position.y = o.fallFrom; obj.visible = false; }
+  G.items.push(it); return it;
 }
 function eat(it, i) {
-  const f = FOOD[it.type], sp = spInfo(curId()); let xp = f.xp, bonus = false;
+  const f = FOOD[it.type], sp = spInfo(curId()); let xp = f.xp + (f.perStage || 0) * SV.stage, bonus = false;
   if ((f.kind === 'meat' && sp.diet === 'meat') || (f.kind === 'plant' && sp.diet === 'plant')) { xp = Math.round(xp * 1.5 + 0.4); bonus = true; }
   if (it.gold) xp *= 3;
   it.eaten = 0.0001; it.told = true;
@@ -383,6 +392,9 @@ function updateItems(dt) {
     const it = G.items[i], f = FOOD[it.type];
     if (it.eaten) { it.eaten += dt * 3; const s = Math.max(0, 1 - it.eaten); it.obj.scale.setScalar(s); it.obj.position.y = it.y + it.eaten * 0.8;
       if (it.eaten >= 1) { dropFood(it); G.items.splice(i, 1); } continue; }
+    if (it.fall) { const F = it.fall; if ((F.delay -= dt) > 0) continue; it.obj.visible = true; F.vy -= 16 * dt; F.y += F.vy * dt; it.obj.rotation.x += dt * 4;
+      if (F.y <= it.y) { if (F.vy < -4) { F.y = it.y; F.vy *= -0.35; burstAt(it.x, it.y + 0.2, it.z, '#e9dcb0', 3, 0.5); } else { it.fall = null; F.y = it.y; it.obj.rotation.x = 0; } }
+      it.obj.position.y = F.y; continue; }
     const dx = it.x - PL.x, dz = it.z - PL.z, d2 = dx * dx + dz * dz; if (d2 > 135 * 135) { dropFood(it); G.items.splice(i, 1); continue; } it.obj.visible = d2 < 120 * 120; if (!it.obj.visible) continue;
     if (it.gold) it.obj.userData.body.rotation.y += dt * 2;
     f.anim && f.anim(it.obj, G.t + it.ph, it);
@@ -438,8 +450,9 @@ function updateLife(dt) {
     u.b.visible = biomeAt(x, z) !== 'mesa';
   }
   // 屏幕边上的小箭头：指向最近的、能吃的食物
-  let best = null, bd = 70 * 70;
-  for (const it of G.items) { if (it.eaten || FOOD[it.type].tier > SV.stage + 1) continue; const d = (it.x - PL.x) ** 2 + (it.z - PL.z) ** 2; if (d < bd) { bd = d; best = it; } }
+  let best = null, bd = 70 * 70; const ring = PLAY && PLAY.nextRing();
+  if (ring) best = {x: ring.x, y: ring.y - 0.5, z: ring.z, icon: '⭕'};
+  else for (const it of G.items) { if (it.eaten || it.fall || FOOD[it.type].tier > SV.stage + 1) continue; const d = (it.x - PL.x) ** 2 + (it.z - PL.z) ** 2; if (d < bd) { bd = d; best = it; } }
   const el = $('foodArrow');
   if (best && !G.paused) { const v = new THREE.Vector3(best.x, best.y + 0.5, best.z).project(camera); const behind = v.z > 1;
     let sx = v.x, sy = v.y; if (behind) { sx = -sx; sy = -sy; }
@@ -447,7 +460,7 @@ function updateLife(dt) {
     if (on) el.style.display = 'none';
     else { const ang = Math.atan2(sy, sx), m = Math.max(Math.abs(Math.cos(ang)) / 0.88, Math.abs(Math.sin(ang)) / 0.8); const ex = Math.cos(ang) / m, ey = Math.sin(ang) / m;
       el.style.display = 'flex'; el.style.left = ((ex * 0.5 + 0.5) * innerWidth) + 'px'; el.style.top = ((-ey * 0.5 + 0.5) * innerHeight) + 'px';
-      el.firstChild.style.transform = `rotate(${-ang}rad)`; el.lastChild.textContent = FOOD[best.type].icon; } }
+      el.firstChild.style.transform = `rotate(${-ang}rad)`; el.lastChild.textContent = best.icon || FOOD[best.type].icon; } }
   else el.style.display = 'none';
 }
 
@@ -534,18 +547,24 @@ function updateFly(dt) {
   if (JOY.on && jm > 0.15) { const sy = Math.sin(CAM.yaw), cy = Math.cos(CAM.yaw), wx = -sy * -JOY.y + cy * JOY.x, wz = -cy * -JOY.y - sy * JOY.x;
     const da = wrapA(Math.atan2(wx, wz) - PL.dir); wantTurn = Math.max(-1.6, Math.min(1.6, da * 2)); sp = 0.7 + jm; }
   if (!turn && !(JOY.on && jm > 0.15) && PL.tx !== null) { const da = wrapA(Math.atan2(PL.tx - PL.x, PL.tz - PL.z) - PL.dir); wantTurn = Math.max(-1.6, Math.min(1.6, da * 2)); if (Math.hypot(PL.tx - PL.x, PL.tz - PL.z) < 4) { PL.tx = null; marker.visible = false; } }
+  // 光环帮手：离光环近了，自己慢慢转过去一点（简单模式帮得多一些）
+  const ring = PLAY.nextRing();
+  if (ring && !turn && PL.tx === null) { const rd = Math.hypot(ring.x - PL.x, ring.z - PL.z), da = wrapA(Math.atan2(ring.x - PL.x, ring.z - PL.z) - PL.dir), [R0, A0, K0] = SV.simple ? [55, 0.9, 1] : [28, 0.35, 0.5];
+    if (rd < R0 && Math.abs(da) < A0) wantTurn += Math.max(-1, Math.min(1, da * 2)) * K0 * (JOY.on && jm > 0.15 ? 0.5 : 1); }
   if (keys[' '] || G.flyUp) PL.alt = Math.min(45, PL.alt + dt * 9); if (keys.c || G.flyDown) PL.alt = Math.max(1.2, PL.alt - dt * 9);
+  if (keys[' '] || G.flyUp || keys.c || G.flyDown) PL.altT = G.t;
+  { const ta = PLAY.ringAlt(); if (ta !== null && G.t - (PL.altT || -9) > 0.8) PL.alt += (ta - PL.alt) * Math.min(1, dt * 1.4); }
   const base = 7 + SV.stage * 1.8; PL.fspd += (base * sp - PL.fspd) * Math.min(1, dt * 1.5);
   PL.turnV = (PL.turnV || 0) + (wantTurn - (PL.turnV || 0)) * Math.min(1, dt * 4); PL.dir = wrapA(PL.dir + PL.turnV * dt);
   PL.x += Math.sin(PL.dir) * PL.fspd * dt; PL.z += Math.cos(PL.dir) * PL.fspd * dt;
   // 高度：跟着地面起伏，飞过红岩台地会自己抬高
-  let floor = Math.max(H(PL.x, PL.z), WATER_Y); for (const s of WORLD.solidsNear(PL.x, PL.z)) if (s.big && Math.hypot(s.x - PL.x, s.z - PL.z) < s.r + 3) floor = Math.max(floor, H(s.x, s.z) + 14);
+  const floor = PLAY.flyFloor(PL.x, PL.z);
   const wantY = floor + PL.alt; PL.fy += (wantY - PL.fy) * Math.min(1, dt * 1.6);
   const D = PL.D; D.holder.position.set(PL.x, PL.fy, PL.z); D.holder.rotation.set(0, PL.dir, 0); D.holder.rotation.z = -PL.turnV * 0.35;
   D.acts.Walk.timeScale = (keys[" "] || G.flyUp) ? 1.6 : 0.8 + sp * 0.2;
   PL.spd = 0; PL.animV = 0; PL.look = 0;
   // 低飞时可以吃东西（翼龙最爱抓鱼）
-  if (PL.fy - floor < 3.2) for (let i = G.items.length - 1; i >= 0; i--) { const it = G.items[i]; if (it.eaten || FOOD[it.type].tier > SV.stage + 1) continue; if (Math.hypot(it.x - PL.x, it.z - PL.z) < 1.8 + PL.len * 0.2) { eat(it, i); } }
+  if (PL.fy - floor < 3.2) for (let i = G.items.length - 1; i >= 0; i--) { const it = G.items[i]; if (it.eaten || it.fall || FOOD[it.type].tier > SV.stage + 1) continue; if (Math.hypot(it.x - PL.x, it.z - PL.z) < 1.8 + PL.len * 0.2) { eat(it, i); } }
   if (PL.fy - floor < 1.8 && floor <= WATER_Y + 0.01 && (G.splT = (G.splT || 0) - dt) < 0) { G.splT = 0.25; LIFE.ripple(PL.x, PL.z, 1.2); }
 }
 
@@ -654,9 +673,13 @@ function newQuest(first) {
   pool.push({kind: 'call', need: 1, text: () => `对着别的恐龙「叫一声」🎵`});
   if (LIFE && LIFE.lost) pool.push({kind: 'lost', need: 1, text: () => '带迷路的恐龙宝宝找到妈妈 💗'});
   pool.push({kind: 'nest', need: 1, text: () => '找到一个 🥚 恐龙蛋窝（看小地图）'});
+  // 新玩法的任务出现得多一点
+  if (PLAY && PLAY.ball.on) { const gq = {kind: 'goal', need: 1, text: () => '把大球 ⚽ 顶进球门 🥅（看小地图）', pic: '⚽'}; pool.push(gq, gq); }
+  { const sq = {kind: 'shake', need: 2, text: n => `撞一撞大树，摇下 ${n} 次果子 🌳`, pic: '🌳'}; pool.push(sq, sq); }
+  if (!first) pool.push({kind: 'rings', need: 5, text: n => `变成翼龙，飞过 ${n} 个光环 ⭕`, pic: '⭕'});
   if (Object.keys(SV.book).length < BOOK.length) pool.push({kind: 'book', need: 1, text: () => '发现一种新的恐龙 📖'});
   const pool2 = SV.simple ? pool.filter(q => !['combo', 'prey', 'book', 'call'].includes(q.kind)) : pool;
-  Q = pool2[Math.floor(Math.random() * pool2.length)]; Q.have = 0; if (SV.simple) say({eat: '找' + (Q.type ? FOOD[Q.type].name : '吃的'), eatany: '吃东西', gold: '找金色的食物', nest: '找恐龙蛋', lost: '帮宝宝找妈妈', collect: '找宝贝', home: '回家', fly: '飞一飞', dance: '跳舞', greet: '打招呼', math: '数一数', visit: '去' + (Q.biome ? BIOMES[Q.biome].name : '')}[Q.kind] || '');
+  Q = pool2[Math.floor(Math.random() * pool2.length)]; Q.have = 0; if (SV.simple) say({eat: '找' + (Q.type ? FOOD[Q.type].name : '吃的'), eatany: '吃东西', gold: '找金色的食物', nest: '找恐龙蛋', lost: '帮宝宝找妈妈', collect: '找宝贝', home: '回家', fly: '飞一飞', dance: '跳舞', greet: '打招呼', math: '数一数', goal: '踢球进门', shake: '撞大树', rings: '飞过光环', visit: '去' + (Q.biome ? BIOMES[Q.biome].name : '')}[Q.kind] || '');
   if (Q.kind === 'visit') Q.target = searchBiome(Q.biome);
   showQuest();
 }
@@ -674,7 +697,7 @@ function questEvent(kind, arg) {
   if (Q.kind === 'gold' && kind === 'gold') hit = true;
   if (Q.kind === 'nest' && kind === 'nest') hit = true;
   if (Q.kind === 'lost' && kind === 'lost') hit = true;
-  if (['dance', 'greet', 'math'].includes(Q.kind) && kind === Q.kind) hit = true;
+  if (['dance', 'greet', 'math', 'goal', 'shake', 'rings'].includes(Q.kind) && kind === Q.kind) hit = true;
   if ((Q.kind === 'collect' && kind === 'collect') || (Q.kind === 'home' && kind === 'home') || (Q.kind === 'fly' && kind === 'fly')) hit = true;
   if (Q.kind === 'call' && kind === 'call' && arg > 0) hit = true;
   if (Q.kind === 'book' && kind === 'book') hit = true;
@@ -750,6 +773,7 @@ function drawMinimap() {
   x.fillStyle = '#c58cff'; for (const it of HOME.items) { x.beginPath(); x.arc(toX(it.x), toY(it.z), 3, 0, 7); x.fill(); }
   if (LIFE.lost) { const B = LIFE.lost, T = B.st === 'wait' ? B : B.mom, a = Math.atan2(T.x - PL.x, T.z - PL.z), d = Math.min(S / 2 - 9, Math.hypot(T.x - PL.x, T.z - PL.z) * k); x.font = '14px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(B.st === 'wait' ? '❓' : '💗', S / 2 + Math.sin(a) * d, S / 2 + Math.cos(a) * d); }
   if (LIFE.nest) { const a = Math.atan2(LIFE.nest.x - PL.x, LIFE.nest.z - PL.z), d = Math.min(S / 2 - 9, Math.hypot(LIFE.nest.x - PL.x, LIFE.nest.z - PL.z) * k); x.font = '14px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🥚', S / 2 + Math.sin(a) * d, S / 2 + Math.cos(a) * d); }
+  PLAY.drawMap(x, toX, toY, S);
   if (Q && Q.kind === 'visit' && Q.target) { const a = Math.atan2(Q.target.x - PL.x, Q.target.z - PL.z); x.fillStyle = '#ffe066'; x.font = '16px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const d = Math.min(S / 2 - 10, Math.hypot(Q.target.x - PL.x, Q.target.z - PL.z) * k); x.fillText('🎯', S / 2 + Math.sin(a) * d, S / 2 + Math.cos(a) * d); }
   x.save(); x.translate(S / 2, S / 2); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 22, -Math.PI / 2 - CAM.yaw - 0.5, -Math.PI / 2 - CAM.yaw + 0.5); x.closePath(); x.fill(); x.rotate(-PL.dir + Math.PI); x.fillStyle = '#ff5a3c'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(-5, 5); x.closePath(); x.stroke(); x.fill(); x.restore();
 }
@@ -849,7 +873,7 @@ function frame(ts) {
   const dt = Math.min(0.1, (ts - (last || ts)) / 1000); last = ts;
   if (G.paused && G.drawnPaused) return; // 弹窗时不重画，省电
   G.t += dt;
-  if (!G.paused) { if (G.fly) updateFly(dt); else if (!G.dance) updatePlayer(dt); else { PL.spd = 0; PL.animV = 0; locomote(PL.D, 0, dt); } updateNPCs(dt); updatePrey(dt); updateItems(dt); updateQuestArrow(); LIFE.update(dt); if ((G.bookT = (G.bookT || 0) - dt) < 0) { G.bookT = 0.5; checkBook(); } }
+  if (!G.paused) { if (G.fly) updateFly(dt); else if (!G.dance) updatePlayer(dt); else { PL.spd = 0; PL.animV = 0; locomote(PL.D, 0, dt); } updateNPCs(dt); updatePrey(dt); updateItems(dt); updateQuestArrow(); LIFE.update(dt); PLAY.update(dt); if ((G.bookT = (G.bookT || 0) - dt) < 0) { G.bookT = 0.5; checkBook(); } }
   WORLD.update(PL.x, PL.z);
   if (!G.paused) { ENV.update(dt); seasonUpdate(dt); HOME.update(dt, LIFE.followers); $('homeBtn').style.display = HOME.near ? '' : 'none'; }
   PL.D.mixer.update(G.paused ? 0 : dt); if (Math.abs(PL.look) > 0.01) headTurn(PL.D, PL.look);
@@ -883,7 +907,7 @@ function frame(ts) {
   if (dt > 0.034) { slowT += dt; fastT = 0; } else { fastT += dt; slowT = Math.max(0, slowT - dt * 0.5); }
   if (slowT > 2) { slowT = 0; if (PR > 1) { PR = 1; renderer.setPixelRatio(PR); } else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (PR > 0.7) { PR = 0.7; renderer.setPixelRatio(PR); } }
 }
-window.__G = {get KID() { return KID; }, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
+window.__G = {get KID() { return KID; }, get PLAY() { return PLAY; }, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
 const unpause = () => { G.drawnPaused = false; };
 new MutationObserver(unpause).observe($('overlay'), {attributes: true});
 init().catch(e => { $('loadTxt').textContent = '加载出错了：' + e.message; console.error(e); });

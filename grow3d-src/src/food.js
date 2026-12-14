@@ -19,8 +19,10 @@ export const FOOD = {
   bigfish:{name: '大鱼', icon: '🐠', tier: 4, xp: 4, kind: 'meat', r: 1.3, water: true},
   leaves: {name: '一大丛嫩叶', icon: '🌿', tier: 4, xp: 4, kind: 'plant', r: 1.3},
   lizard: {name: '小蜥蜴', icon: '🦎', tier: 3, xp: 3, kind: 'meat', r: 0.8, biomes: ['mesa', 'palm', 'flower']},
+  // 只从大树上摇下来（不会在地上随便长出来）；越大的恐龙吃一个长得越多
+  fruit:  {name: '甜果子', icon: '🍑', tier: 1, xp: 2, kind: 'plant', r: 0.5, special: true, perStage: 1},
 };
-export const FOOD_KEYS = Object.keys(FOOD);
+export const FOOD_KEYS = Object.keys(FOOD).filter(k => !FOOD[k].special);
 
 const ringGeo = new THREE.RingGeometry(0.7, 1, 28).rotateX(-Math.PI / 2); ringGeo.userData.shared = true;
 let lockTex = null;
@@ -69,6 +71,10 @@ export function makeFood(type) {
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; const l = add(new THREE.ConeGeometry(0.1, 1.1, 4), mat('#3c9a3a'), Math.cos(a) * 0.35, 0.35, Math.sin(a) * 0.35); l.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); } break; }
     case 'leaves': { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, l = add(S(0.5, 10, 8), mat(i % 2 ? '#5cc23f' : '#82d64e', {roughness: 0.6}), Math.cos(a) * 0.55, 0.5 + (i % 3) * 0.25, Math.sin(a) * 0.55, [1.4, 0.35, 0.7]); l.rotation.y = -a; l.rotation.z = 0.5; }
       add(S(0.3, 8, 6), mat('#ff7a59'), 0, 1.05, 0); add(S(0.22, 8, 6), mat('#ffd23f'), 0.35, 0.95, 0.2); break; }
+    case 'fruit': { const c = ['#ff8a3c', '#f0524a', '#ffc23d', '#b45ad8'][Math.floor(Math.random() * 4)];
+      add(S(0.3, 16, 12), mat(c, {roughness: 0.3}), 0, 0.3, 0, [1, 0.92, 1]); add(S(0.08, 8, 6), mat('#fff3cf', {roughness: 0.2}), -0.12, 0.42, 0.18);
+      add(new THREE.CylinderGeometry(0.025, 0.03, 0.16, 5), mat('#6a4a2a'), 0, 0.62, 0);
+      const lf = add(S(0.13, 10, 6), mat('#4fae3c'), 0.1, 0.64, 0, [1.3, 0.25, 0.6]); lf.rotation.z = -0.5; break; }
     case 'lizard': { add(S(0.22, 12, 8), mat('#7a6a48', {roughness: 0.6}), 0, 0.2, 0, [0.8, 0.6, 2]); add(S(0.17, 10, 8), mat('#7a6a48'), 0, 0.24, 0.48, [0.9, 0.7, 1.2]);
       add(new THREE.ConeGeometry(0.1, 0.9, 6).rotateX(-Math.PI / 2), mat('#6a5a3c'), 0, 0.18, -0.75);
       for (const sx of [-1, 1]) { add(S(0.04, 6, 4), mat('#111'), sx * 0.1, 0.32, 0.58); for (const z of [0.22, -0.2]) add(new THREE.CylinderGeometry(0.035, 0.035, 0.25, 5), mat('#6a5a3c'), sx * 0.2, 0.1, z).rotation.z = sx * 0.9; } break; }

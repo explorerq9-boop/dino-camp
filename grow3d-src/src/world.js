@@ -131,7 +131,7 @@ export function makeKind(gltfScene, targetH, opt = {}) {
       n.roughness = 0.85; n.metalness = 0; addSway(n, opt.sway || 0); return n; });
     parts.push({g, mats});
   });
-  return {parts, opt};
+  return {parts, opt, h: targetH};
 }
 const _M = new THREE.Matrix4(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _V = new THREE.Vector3(), _S = new THREE.Vector3();
 function instance(kind, list, group, far) {
@@ -191,8 +191,9 @@ export function createWorld(scene, {mobile = false} = {}) {
         if (mesas.some(M => Math.abs(M.x - x) < M.r * 1.3 + K.margin && Math.hypot(M.x - x, M.z - z) < M.r * 1.25 + K.margin)) continue;
         list.push({x, y: h - 0.05, z, r, s}); }
       if (!list.length) continue;
-      instance(K.kind, list, grp, K.kind.opt.far || (mobile ? 135 : 160));
-      if (K.solidR) for (const it of list) solids.push({x: it.x, z: it.z, r: K.solidR * it.s});
+      const ims = instance(K.kind, list, grp, K.kind.opt.far || (mobile ? 135 : 160));
+      // 大树记下是第几棵，撞一撞的时候可以单独让它摇起来
+      if (K.solidR) list.forEach((it, i) => solids.push({x: it.x, z: it.z, r: K.solidR * it.s, tree: K.kind.opt.tall ? {ims, i, it, h: K.kind.h * it.s} : null}));
     }
     // 花海
     const fl = [];
