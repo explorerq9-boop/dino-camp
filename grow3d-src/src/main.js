@@ -11,8 +11,11 @@ import {FOOD, FOOD_KEYS, makeFood} from './food.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'dinogrow3d_v1';
-const SV = Object.assign({stage: 0, path: ['baby'], xp: 0, sound: false, seen: false, done: [], hunt: true, book: {}}, JSON.parse(localStorage.getItem(KEY) || '{}'));
-const save = () => localStorage.setItem(KEY, JSON.stringify(SV));
+// 存档：浏览器不让存（隐私模式、存满了）或者存档坏了，都不影响玩
+const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
+const SV = Object.assign({stage: 0, path: ['baby'], xp: 0, sound: false, seen: false, done: [], hunt: true, book: {}}, load());
+if (!Array.isArray(SV.done)) SV.done = []; if (!SV.book || typeof SV.book !== 'object') SV.book = {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(SV)); } catch (e) {} };
 
 // 阶段：0 宝宝 → 1 二选一 → 2 二选一 → 3 最终形态
 const STAGES = [{opts: ['baby']}, {opts: ['raptor', 'para']}, {opts: ['steg', 'tri']}, {opts: ['trex', 'apato']}];
@@ -31,6 +34,9 @@ if (!(SV.stage >= 0 && SV.stage < STAGES.length) || SV.path.length !== SV.stage 
 let actx = null;
 function tone(fs, vol = 0.05, gap = 0.12) { if (!SV.sound) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const t0 = actx.currentTime;
   fs.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + i * gap); g.gain.linearRampToValueAtTime(vol, t0 + i * gap + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * gap + 0.35); o.connect(g).connect(actx.destination); o.start(t0 + i * gap); o.stop(t0 + i * gap + 0.4); }); } catch (e) {} }
+// iPhone/iPad：声音要在“点了一下”之后才能响；切到后台再回来也要重新叫醒
+const wakeAudio = () => { try { if (actx && actx.state !== 'running') actx.resume(); } catch (e) {} };
+addEventListener('pointerdown', wakeAudio, true); addEventListener('keydown', wakeAudio, true);
 function say(t) { if (!SV.sound || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = SV.simple ? 0.8 : 0.9; u.pitch = 1.15; speechSynthesis.speak(u); } catch (e) {} }
 let tipT = 0; function tip(t, ms = 3000) {
   if (SV.simple && KID) { const k = KID.simplify(t); KID.card(k.icon, k.line, Math.max(2400, Math.min(ms, 3500))); return; } const e = $('tip'); e.innerHTML = t; e.classList.add('show'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('show'), ms); }
@@ -84,6 +90,8 @@ async function init() {
   if (SV.px === undefined || !isFinite(SV.px)) { const p = findLand(0, 0, ['fern', 'flower']); PL.x = p.x; PL.z = p.z; } else { PL.x = SV.px; PL.z = SV.pz; }
   prog('正在长出大陆…');
   WORLD.update(PL.x, PL.z, true);
+  // 上次可能是在湖上飞的时候关掉的：落到最近的陆地上，免得卡在深水里走不出来
+  { const p = nearestLand(PL.x, PL.z); PL.x = p.x; PL.z = p.z; }
   spawnPlayer(true);
   // 其他恐龙：散布在你周围，走远了会在前方重新遇到新的
   LIFE = createLife({scene, PL, G, MOB, SV, tip, burstAt, floatText, gainXP, questEvent, tone, blocked, placeNear, onDiscover: discover, toHome: f => { HOME.addBaby(f.id); scene.remove(f.D.holder); tip(`🏠 小${({ovi: '窃蛋龙', gtri: '三角龙', gsteg: '剑龙', anky: '甲龙', pachy: '肿头龙', gtrex: '霸王龙'})[f.id] || '恐龙'}先回小窝等你了。`, 3000); }});
@@ -106,6 +114,13 @@ function findLand(cx, cz, biomes, rmin = 0, rmax = 60) {
   for (let i = 0; i < 600; i++) { const a = Math.random() * 6.283, d = rmin + Math.random() * (rmax - rmin + i * 0.5), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
     if (biomes && !biomes.includes(biomeAt(x, z))) continue; if (H(x, z) < -0.1) continue; if (blocked(x, z, 2)) continue; return {x, z}; }
   return {x: cx + 5, z: cz + 5};
+}
+// 就在脚下落地；脚下是水或者树，就找最近的一块空地（不会突然跳到很远的地方）
+function nearestLand(x, z) {
+  const ok = (px, pz) => H(px, pz) >= -0.1 && !blocked(px, pz, 2);
+  if (ok(x, z)) return {x, z};
+  for (let r = 2; r < 90; r += 2) for (let a = 0; a < 6.283; a += 0.35) { const px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r; if (ok(px, pz)) return {x: px, z: pz}; }
+  return findLand(x, z, null, 0, 30);
 }
 function placeNear(n, rmin, rmax) {
   // 优先放在玩家前方（看得到的地方）
@@ -307,7 +322,7 @@ function updatePlayer(dt) {
   // 碰到比自己大的恐龙：被轻轻推开
   for (const n of G.npcs) { const nl = NPC_LEN[n.id]; if (nl <= PL.len * 1.15) continue;
     const d = Math.hypot(n.x - PL.x, n.z - PL.z); if (d < nl * 0.35 + PL.len * 0.25) { const dx = (PL.x - n.x) / (d || 1), dz = (PL.z - n.z) / (d || 1); PL.pushX = dx * 6; PL.pushZ = dz * 6;
-      if (PL.bump <= 0) { PL.bump = 6; tip(`${spInfo(n.id).name}：“小家伙，小心哦！” 😊`); tone([330, 392], 0.04); } } }
+      if (PL.bump <= 0) { PL.bump = 6; tip(`${nameOf(n.id)}：“小家伙，小心哦！” 😊`); tone([330, 392], 0.04); } } }
   // 地区提示
   const b = biomeAt(PL.x, PL.z); if (b !== G.curBiome) { if (G.curBiome !== null) { const B = BIOMES[b]; tip(`${B.icon} 来到了<b>${B.name}</b><br><span class="small">${B.fact}</span>`, 4500); } G.curBiome = b; questEvent('visit', b); }
 }
@@ -505,7 +520,7 @@ function startFly() {
 function endFly(quiet) {
   if (!G.fly) return; G.fly = false; scene.remove(PL.D.holder); PL.D.mixer.stopAllAction();
   spawnPlayer(false); PL.scaleAnim = 0.6; G.flyUp = G.flyDown = 0;
-  const p = findLand(PL.x, PL.z, null, 0, 30); PL.x = p.x; PL.z = p.z;
+  const p = nearestLand(PL.x, PL.z); PL.x = p.x; PL.z = p.z;
   $('dashBtn').innerHTML = '💨<small>冲刺</small>'; $('callBtn').innerHTML = '🎵<small>叫一声</small>'; $('flyBtn').innerHTML = '🪽<small>飞</small>';
   if (!quiet) { burstAt(PL.x, H(PL.x, PL.z) + 1, PL.z, '#ffffff', 12, 1); tip('🦖 落地，变回恐龙啦！', 2000); }
 }

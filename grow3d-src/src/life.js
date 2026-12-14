@@ -20,7 +20,9 @@ export function createLife(C) {
       L.babies.push({D, id: bid, len: bl, mom: n, side: i ? -1 : 1, x: n.x, z: n.z, dir: n.dir, v: 0, ph: Math.random() * 6}); }
   };
   function updBabies(dt) {
-    for (const b of L.babies) {
+    for (const b of [...L.babies]) {
+      // 送回妈妈身边的迷路宝宝：走远以后就让它们留在原地（不然会越积越多，越玩越卡）
+      if (b.extra && Math.hypot(b.x - PL.x, b.z - PL.z) > 150) { scene.remove(b.D.holder); L.babies.splice(L.babies.indexOf(b), 1); continue; }
       const m = b.mom, ml = m.D.len, back = ml * 0.45 + b.len * 0.8, side = ml * 0.22 * b.side;
       const tx = m.x - Math.sin(m.dir) * back + Math.cos(m.dir) * side, tz = m.z - Math.cos(m.dir) * back - Math.sin(m.dir) * side;
       let dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
@@ -231,7 +233,7 @@ export function createLife(C) {
         const y = H(B.x, B.z); C.burstAt(B.x, y + 1, B.z, '#ff8fb8', 18, 1.2); C.burstAt(m.x, y + m.D.len * 0.4, m.z, '#ffd1e3', 14, 1.4);
         const xp = 6 + C.SV.stage * 3; C.floatText(`+${xp} 💗 小${B.name}找到妈妈啦!`, B.x, y + 2, B.z); C.gainXP(xp); C.tone([523, 659, 784, 1046], 0.05, 0.12);
         C.tip(`💗 小${B.name}找到妈妈啦！谢谢你！<br><span class="small">科学家发现过很多恐龙一起筑巢的地方，有些恐龙会成群生活、照顾宝宝。</span>`, 5000);
-        L.babies.push({D: B.D, id: B.id, len: B.len, mom: m, side: Math.random() < 0.5 ? 1 : -1, x: B.x, z: B.z, dir: B.dir, v: 0, ph: 0});
+        L.babies.push({D: B.D, id: B.id, len: B.len, mom: m, side: Math.random() < 0.5 ? 1 : -1, x: B.x, z: B.z, dir: B.dir, v: 0, ph: 0, extra: true});
         C.questEvent('lost'); endLost(B); L.lostCD = 60; return; }
     }
     B.v += (v - B.v) * Math.min(1, dt * 6);
