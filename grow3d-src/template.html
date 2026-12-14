@@ -147,6 +147,14 @@ body.simple #tip{display:none!important}
 .kgo{font-size:40px;font-weight:800;padding:18px 60px;border-radius:40px;background:#6fa45f;color:#fff;box-shadow:0 6px 0 #4f8341;margin-top:8px}
 .kfull{margin-top:18px}
 @media (max-height:520px){ .kbtn{width:70px;height:70px;font-size:30px} #danceBtn{bottom:14px;right:16px} #mathBtn{bottom:14px;right:96px} body.simple #flyBtn{bottom:14px;right:176px;width:70px;height:70px} #kidCard span{font-size:46px} #kidCard b{font-size:26px} #danceIcon{font-size:56px} #danceWord{font-size:28px} .kpics span{font-size:40px} .mrow .it{font-size:34px} .mn{width:86px;height:86px;font-size:44px} .kbig{height:84px;font-size:36px} .kgo{font-size:30px;padding:10px 44px} }
+/* 跳：冲刺按钮左边；横屏手机排成一排 */
+#jumpBtn{position:fixed;right:132px;bottom:24px;z-index:3;width:80px;height:80px;border-radius:50%;border:4px solid #fff;background:#4fbf73;color:#fff;font-size:24px;font-weight:800;box-shadow:0 6px 16px rgba(0,0,0,.25);touch-action:none;line-height:1.1}
+#jumpBtn small{display:block;font-size:13px;font-weight:700}
+body.mob #jumpBtn{right:116px;bottom:22px;width:76px;height:76px;font-size:22px}
+body.simple #jumpBtn{right:124px;bottom:24px;width:84px;height:84px;font-size:34px;border-width:5px} body.simple #jumpBtn small{font-size:15px}
+body.flying #jumpBtn{display:none}
+@media (max-height:520px){ body.mob #jumpBtn{right:21px;bottom:100px;width:70px;height:70px;font-size:20px}
+  body.simple #jumpBtn{right:256px;bottom:14px;width:70px;height:70px;font-size:30px} }
 </style></head><body>
 <div id="game"></div>
 <div id="fx"></div>
@@ -168,6 +176,7 @@ body.simple #tip{display:none!important}
 <div id="fade"></div>
 <button id="callBtn">🎵<small>叫一声</small></button>
 <button id="dashBtn">💨<small>冲刺</small></button>
+<button id="jumpBtn">⬆️<small>跳</small></button>
 <div id="comboTxt"></div>
 <div id="overlay"><div class="box" id="box"></div></div>
 <div id="loading"><div class="egg">🥚</div><div id="loadTxt">正在加载…</div></div>

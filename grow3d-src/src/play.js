@@ -189,7 +189,7 @@ export function createPlay(C) {
     const L = PL.len, fx = Math.sin(PL.dir), fz = Math.cos(PL.dir), ax = PL.x - fx * L * 0.3, az = PL.z - fz * L * 0.3, bx = PL.x + fx * L * 0.45, bz = PL.z + fz * L * 0.45;
     const sx = bx - ax, sz = bz - az; let t = ((ball.x - ax) * sx + (ball.z - az) * sz) / (sx * sx + sz * sz); t = Math.max(0, Math.min(1, t));
     const cx = ax + sx * t, cz = az + sz * t, dx = ball.x - cx, dz = ball.z - cz, d = Math.hypot(dx, dz), min = L * 0.13 + 0.2 + ball.r;
-    if (d >= min || ball.y - ball.r > H(PL.x, PL.z) + L * 0.5) return;
+    if (d >= min || ball.y - ball.r > H(PL.x, PL.z) + (PL.jy || 0) + L * 0.5 || ball.y + ball.r < H(PL.x, PL.z) + (PL.jy || 0)) return;
     const nx = d > 1e-4 ? dx / d : fx, nz = d > 1e-4 ? dz / d : fz; ball.x = cx + nx * min; ball.z = cz + nz * min;
     const rel = (PL.vx - ball.vx) * nx + (PL.vz - ball.vz) * nz; if (rel <= 0) return;
     const k = PL.dashT > 0 ? 2.3 : 1.55, j = rel * k; ball.vx += nx * j; ball.vz += nz * j;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
-import {SPECIES, GOB, prepDino, prepGob, makeDino, measureGait, locomote, bite, headTurn, DINO} from './dinos.js';
+import {SPECIES, GOB, prepDino, prepGob, makeDino, measureGait, locomote, bite, headTurn, jumpPose, jumpEnd, DINO} from './dinos.js';
 import {createLife} from './life.js';
 import {createEnv} from './env.js';
 import {createHome, DECOR} from './home.js';
@@ -191,11 +191,11 @@ function spawnPlayer(first) {
   PL.len = LEN[curId()]; PL.D = makeDino(modelOf(curId()), PL.len); scene.add(PL.D.holder);
   if (first) PL.dir = 0;
   const g = DINO[modelOf(curId())].gait, RM = {baby: 1.55, raptor: 1.15, para: 1.0, steg: 1.25, tri: 1.15, trex: 1.0, apato: 1.45};
-  PL.walkSpd = g.Walk * PL.len * 1.35; PL.runSpd = g.Run * PL.len * RM[curId()]; PL.spd = 0; PL.holdT = 0; PL.look = 0; PL.lean = 0; PL.pitch = 0; PL.grow = growTarget();
+  PL.walkSpd = g.Walk * PL.len * 1.35; PL.runSpd = g.Run * PL.len * RM[curId()]; PL.spd = 0; PL.holdT = 0; PL.look = 0; PL.lean = 0; PL.pitch = 0; PL.grow = growTarget(); PL.air = null; PL.jy = 0; PL.landT = 0; PL.squash = 0;
 }
 const keys = {};
 const keyName = e => (e.key || '').length === 1 ? e.key.toLowerCase() : e.key;
-addEventListener('keydown', e => { const k = keyName(e); keys[k] = true; if (e.key.startsWith('Arrow') || k === ' ') e.preventDefault(); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].includes(k)) { PL.tx = null; marker.visible = false; } });
+addEventListener('keydown', e => { const k = keyName(e); keys[k] = true; if (!e.repeat && !G.paused && !G.fly) { if (k === ' ') G.jumpReq = G.t; if (k === 'Shift') G.dashReq = true; } if (e.key.startsWith('Arrow') || k === ' ') e.preventDefault(); if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'w', 'a', 's', 'd'].includes(k)) { PL.tx = null; marker.visible = false; } });
 addEventListener('keyup', e => { keys[keyName(e)] = false; });
 $('callBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.fly) G.flyDown = 1; else callOut(); });
 $('callBtn').addEventListener('pointerup', () => { G.flyDown = 0; }); $('callBtn').addEventListener('pointerleave', () => { G.flyDown = 0; });
@@ -204,6 +204,7 @@ $('mathBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPr
 $('flyBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.paused) return; G.fly ? endFly() : startFly(); });
 $('homeBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); G.paused = true; $('overlay').classList.add('show'); HOME.ui($('box'), () => { $('overlay').classList.remove('show'); G.paused = false; }); });
 addEventListener('keydown', e => { if (keyName(e) === 'c' && !e.repeat && !G.fly) callOut(); if (keyName(e) === 'f' && !e.repeat && !G.paused) G.fly ? endFly() : startFly(); });
+$('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (!G.paused && !G.fly) G.jumpReq = G.t; });
 $('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.fly) G.flyUp = 1; else if (!G.paused) G.dashReq = true; });
 $('dashBtn').addEventListener('pointerup', () => { G.flyUp = 0; }); $('dashBtn').addEventListener('pointerleave', () => { G.flyUp = 0; });
 const clearInput = () => { for (const k in keys) keys[k] = false; ptr.down = false; ptr.drag = false; if (typeof JOY !== 'undefined') { JOY.on = false; JOY.x = JOY.y = 0; const k = document.querySelector('#joy i'); if (k) k.style.transform = ''; } };
@@ -252,6 +253,23 @@ function blocked(x, z, r) {
   return false;
 }
 const wrapA = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+// 跳：起跳快、空中慢一点（卡通一点的抛物线），越大的恐龙跳得越高越久；落地有尘土或水花
+function updateJump(dt, gy) {
+  if (G.jumpReq !== undefined && G.t - G.jumpReq < 0.18 && !PL.air && !G.fly) {
+    G.jumpReq = undefined; const A = Math.min(3.2, PL.len * 0.3 + 0.5), T = 0.6 + PL.len * 0.03;
+    PL.air = {t: 0, T, g: 8 * A / (T * T)}; PL.jvy = 4 * A / T; PL.landT = 0; PL.squash = 0;
+    tone([440, 587], 0.035, 0.05); questEvent('jump'); if (gy < WATER_Y + 0.05) LIFE.ripple(PL.x, PL.z, 0.5 + PL.len * 0.2);
+  }
+  if (!PL.air) { PL.jy = 0; return; }
+  PL.air.t += dt; PL.jvy -= PL.air.g * dt; PL.jy += PL.jvy * dt;
+  if (PL.jy <= 0 && PL.jvy < 0) { // 落地
+    PL.jy = 0; PL.air = null; PL.landT = 0.3; PL.squash = 0.01;
+    if (gy < WATER_Y + 0.05) { LIFE.ripple(PL.x, PL.z, 0.8 + PL.len * 0.3); burstAt(PL.x, WATER_Y + 0.2, PL.z, '#d8f6ff', 8 + Math.round(PL.len), 0.6 + PL.len * 0.06); }
+    else for (let k = 0; k < 3; k++) dust(PL.x + (Math.random() - 0.5) * PL.len * 0.3, gy, PL.z + (Math.random() - 0.5) * PL.len * 0.3, PL.len);
+    // 大恐龙落地“咚”的一下，旁边的小恐龙会抬头看你
+    if (PL.len > 6) { for (const n of G.npcs) if (Math.hypot(n.x - PL.x, n.z - PL.z) < 30) n.lookT = 2; tone([110, 98], 0.05, 0.06); }
+  }
+}
 function updatePlayer(dt) {
   // 键盘：←→ 转身，↑ 往前走（走一会儿会自己跑起来），↓ 往后退
   let turn = 0, fwd = 0;
@@ -270,7 +288,7 @@ function updatePlayer(dt) {
     else { PL.tx = null; marker.visible = false; } }
   const moving = fwd !== 0;
   PL.holdT = moving && fwd > 0 ? PL.holdT + dt : 0;
-  if ((keys[' '] || G.dashReq) && (PL.dashCD || 0) <= 0 && fwd >= 0) { G.dashReq = false; PL.dashT = 0.7; PL.dashCD = 3; if (!fwd) fwd = 1; tone([392, 523], 0.04, 0.05); }
+  if (G.dashReq && (PL.dashCD || 0) <= 0 && fwd >= 0) { G.dashReq = false; PL.dashT = 0.7; PL.dashCD = 3; if (!fwd) fwd = 1; tone([392, 523], 0.04, 0.05); }
   G.dashReq = false; PL.dashCD = Math.max(0, (PL.dashCD || 0) - dt); if (PL.dashT > 0) { PL.dashT -= dt; if (!fwd) fwd = 1; }
   const run = fwd > 0 && ((PL.dashT > 0) || keys.Shift || (JOY.on ? (PL.far && PL.holdT > 0.35) : PL.holdT > 0.9) || (PL.tx !== null && PL.far && PL.holdT > 0.3));
   let target = fwd > 0 ? (run ? PL.runSpd : PL.walkSpd * (JOY.on ? 1.6 : 1)) * fwd : fwd < 0 ? -PL.walkSpd : 0;
@@ -286,12 +304,14 @@ function updatePlayer(dt) {
   PL.pushX = (PL.pushX || 0) * Math.max(0, 1 - dt * 4); PL.pushZ = (PL.pushZ || 0) * Math.max(0, 1 - dt * 4);
   // 移动 + 碰撞（沿障碍物滑开，不会卡住）
   const r = PL.len * 0.25;
+  // 跳起来的时候可以跳过小石头（大树、台地、球门柱还是挡着）
+  const blk = (x, z, rr) => { const s = blocked(x, z, rr); return s && PL.jy > 0.35 && s.x !== undefined && !s.big && !s.tree && !s.post && s.r < 1.6 ? false : s; };
   let nx = PL.x + PL.vx * dt, nz = PL.z + PL.vz * dt; const ox = PL.x, oz = PL.z;
-  if (!blocked(nx, nz, r)) { PL.x = nx; PL.z = nz; }
-  else if (!blocked(nx, PL.z, r)) { PL.x = nx; }
-  else if (!blocked(PL.x, nz, r)) { PL.z = nz; }
-  else { const s = blocked(nx, nz, r); if (s && s.x !== undefined) { const dx = PL.x - s.x, dz = PL.z - s.z, d = Math.hypot(dx, dz) || 1; const tx = -dz / d, tz = dx / d, dot = PL.vx * tx + PL.vz * tz; const mx = PL.x + tx * dot * dt, mz = PL.z + tz * dot * dt; if (!blocked(mx, mz, r)) { PL.x = mx; PL.z = mz; } } }
-  const inS = blocked(PL.x, PL.z, r); if (inS && inS.x !== undefined) { const dx = PL.x - inS.x, dz = PL.z - inS.z, d = Math.hypot(dx, dz) || 1; PL.x += dx / d * dt * 4; PL.z += dz / d * dt * 4; }
+  if (!blk(nx, nz, r)) { PL.x = nx; PL.z = nz; }
+  else if (!blk(nx, PL.z, r)) { PL.x = nx; }
+  else if (!blk(PL.x, nz, r)) { PL.z = nz; }
+  else { const s = blk(nx, nz, r); if (s && s.x !== undefined) { const dx = PL.x - s.x, dz = PL.z - s.z, d = Math.hypot(dx, dz) || 1; const tx = -dz / d, tz = dx / d, dot = PL.vx * tx + PL.vz * tz; const mx = PL.x + tx * dot * dt, mz = PL.z + tz * dot * dt; if (!blk(mx, mz, r)) { PL.x = mx; PL.z = mz; } } }
+  const inS = blk(PL.x, PL.z, r); if (inS && inS.x !== undefined) { const dx = PL.x - inS.x, dz = PL.z - inS.z, d = Math.hypot(dx, dz) || 1; PL.x += dx / d * dt * 4; PL.z += dz / d * dt * 4; }
   // 真实移动的速度（被挡住时脚步也跟着慢下来，不会原地踏步滑行）
   const realV = ((PL.x - ox) * Math.sin(PL.dir) + (PL.z - oz) * Math.cos(PL.dir)) / Math.max(dt, 1e-4);
   PL.animV = (PL.animV || 0) + (realV - (PL.animV || 0)) * Math.min(1, dt * 10);
@@ -300,9 +320,13 @@ function updatePlayer(dt) {
   const fy = H(PL.x + Math.sin(PL.dir) * PL.len * 0.35, PL.z + Math.cos(PL.dir) * PL.len * 0.35), by = H(PL.x - Math.sin(PL.dir) * PL.len * 0.35, PL.z - Math.cos(PL.dir) * PL.len * 0.35);
   PL.pitch += (Math.atan2(by - fy, PL.len * 0.7) * 0.8 - PL.pitch) * Math.min(1, dt * 6);
   PL.lean += (-PL.turnV * Math.min(1, Math.abs(PL.spd) / (PL.len * 0.8)) * 0.09 - PL.lean) * Math.min(1, dt * 6);
-  D.holder.rotation.order = 'YXZ'; D.holder.position.set(PL.x, y, PL.z); D.holder.rotation.set(PL.pitch, PL.dir, PL.lean);
-  PL.scaleAnim += (1 - PL.scaleAnim) * Math.min(1, dt * 3); PL.grow += (growTarget() - PL.grow) * Math.min(1, dt * 2); D.holder.scale.setScalar(PL.scaleAnim * PL.grow);
+  updateJump(dt, y);
+  D.holder.rotation.order = 'YXZ'; D.holder.position.set(PL.x, y + PL.jy, PL.z); D.holder.rotation.set(PL.pitch + (PL.air ? -Math.max(-0.25, Math.min(0.25, PL.jvy * 0.03)) : 0), PL.dir, PL.lean);
+  PL.scaleAnim += (1 - PL.scaleAnim) * Math.min(1, dt * 3); PL.grow += (growTarget() - PL.grow) * Math.min(1, dt * 2); const sc = PL.scaleAnim * PL.grow, sq = Math.sin(Math.min(1, PL.squash) * Math.PI) * 0.13;
+  D.holder.scale.set(sc * (1 + sq * 0.5), sc * (1 - sq), sc * (1 + sq * 0.5)); PL.squash = Math.max(0, PL.squash - dt * 4);
   locomote(D, PL.animV, dt);
+  if (PL.air) jumpPose(D, 0.22 + 0.2 * Math.min(1, PL.air.t / PL.air.T), Math.min(1, PL.air.t / 0.08));
+  else if (PL.landT > 0) { PL.landT -= dt; if (PL.landT <= 0) jumpEnd(D); else jumpPose(D, 0.42 + 0.25 * (1 - PL.landT / 0.3), Math.min(1, PL.landT / 0.15)); }
   // 跑步扬起尘土
   if (Math.abs(PL.animV) > PL.walkSpd * 1.6 && (PL.dustT = (PL.dustT || 0) - dt) < 0) { PL.dustT = PL.dashT > 0 ? 0.04 : 0.09; dust(PL.x - Math.sin(PL.dir) * PL.len * 0.15, y, PL.z - Math.cos(PL.dir) * PL.len * 0.15, PL.len); }
   // 扭头看最近的食物
@@ -522,7 +546,7 @@ function goHome() {
 /* ---------- 变成翼龙飞 ---------- */
 function startFly() {
   if (G.fly || G.evoPending || G.paused) return;
-  G.fly = true; PL.saveLen = PL.len; const old = PL.D; scene.remove(old.holder); old.mixer.stopAllAction();
+  G.fly = true; document.body.classList.add('flying'); PL.air = null; PL.jy = 0; PL.saveLen = PL.len; const old = PL.D; scene.remove(old.holder); old.mixer.stopAllAction();
   PL.len = 2.6 + SV.stage * 0.9; PL.D = makeDino('ptero', PL.len); scene.add(PL.D.holder); PL.D.mixer.stopAllAction(); PL.D.acts.Walk.play();
   PL.fy = Math.max(H(PL.x, PL.z), WATER_Y) + 1; PL.alt = 17; PL.fspd = 6; PL.spd = 0; PL.animV = 0; PL.tx = null; marker.visible = false;
   burstAt(PL.x, PL.fy, PL.z, '#ffffff', 14, 1.2); tone([523, 659, 784, 1046], 0.04, 0.08);
@@ -531,7 +555,7 @@ function startFly() {
   if (!SV.flyTip) { SV.flyTip = 1; tip(`🪽 变成翼龙啦！${MOB ? '摇杆转方向，⬆️⬇️ 飞高飞低' : '← → 转方向，↑ 快 ↓ 慢，空格飞高，C 飞低'}。低低地飞过水面能抓鱼。<br><span class="small">翼龙不是恐龙，是和恐龙同时代、会飞的爬行动物。</span>`, 6000); }
 }
 function endFly(quiet) {
-  if (!G.fly) return; G.fly = false; scene.remove(PL.D.holder); PL.D.mixer.stopAllAction();
+  if (!G.fly) return; G.fly = false; document.body.classList.remove('flying'); scene.remove(PL.D.holder); PL.D.mixer.stopAllAction();
   spawnPlayer(false); PL.scaleAnim = 0.6; G.flyUp = G.flyDown = 0;
   const p = nearestLand(PL.x, PL.z); PL.x = p.x; PL.z = p.z;
   $('dashBtn').innerHTML = '💨<small>冲刺</small>'; $('callBtn').innerHTML = '🎵<small>叫一声</small>'; $('flyBtn').innerHTML = '🪽<small>飞</small>';
@@ -629,7 +653,7 @@ function updatePrey(dt) {
     const scared = hunt && dPl < PL.len * 2.5 + 9 && n.tired <= 0;
     if (scared) { // 逃跑：跑一会儿会累，所以一定追得上
       wantDir = Math.atan2(n.x - PL.x, n.z - PL.z) + Math.sin(G.t * 1.3 + n.len * 7) * 0.5; v = runV; n.stamina -= dt; if (n.stamina <= 0) { n.tired = 1.8; n.stamina = 3.5; }
-      if (!n.told && dPl < PL.len * 2 + 6) { n.told = true; if (!SV.huntTip) { SV.huntTip = 1; tip(`小${nameOf(n.id)}比你小，追上它！${MOB ? '点「冲刺」' : '按空格'}可以冲刺 💨`, 4000); } } }
+      if (!n.told && dPl < PL.len * 2 + 6) { n.told = true; if (!SV.huntTip) { SV.huntTip = 1; tip(`小${nameOf(n.id)}比你小，追上它！${MOB ? '点「冲刺」' : '按 Shift'}可以冲刺 💨`, 4000); } } }
     else { if (n.tired > 0) n.tired -= dt;
       if (n.st === 'walk') { const dx = n.tx - n.x, dz = n.tz - n.z; if (Math.hypot(dx, dz) < 1) { n.st = 'idle'; n.timer = 2 + Math.random() * 4; } else { wantDir = Math.atan2(dx, dz); v = walkV * (n.tired > 0 ? 0.5 : 1); } }
       else { n.timer -= dt; if (n.timer <= 0) { const p = randomSpotNear(n); n.tx = p.x; n.tz = p.z; n.st = 'walk'; } } }
@@ -668,6 +692,7 @@ function newQuest(first) {
   if (Math.hypot(PL.x - SV.home.x, PL.z - SV.home.z) > 60) pool.push({kind: 'home', need: 1, text: () => '回 🏠 小窝看看（菜单里也能直接回家）'});
   if (!G.fly) pool.push({kind: 'fly', need: 1, text: () => '变成翼龙，在天上飞一会儿 🪽'});
   pool.push({kind: 'dance', need: 1, text: () => '和恐龙们跳一次舞 💃', pic: '💃'});
+  pool.push({kind: 'jump', need: 5, text: n => `跳 ${n} 下 ⬆️（${MOB ? '点「跳」' : '按空格'}）`, pic: '⬆️'});
   pool.push({kind: 'greet', need: 2, text: n => `点一点别的恐龙，跟它们打招呼 👋（${n} 次）`, pic: '👋'});
   if (SV.simple) pool.push({kind: 'math', need: 1, text: () => '玩一次「数一数」🔢', pic: '🔢'});
   pool.push({kind: 'call', need: 1, text: () => `对着别的恐龙「叫一声」🎵`});
@@ -679,7 +704,7 @@ function newQuest(first) {
   if (!first) pool.push({kind: 'rings', need: 5, text: n => `变成翼龙，飞过 ${n} 个光环 ⭕`, pic: '⭕'});
   if (Object.keys(SV.book).length < BOOK.length) pool.push({kind: 'book', need: 1, text: () => '发现一种新的恐龙 📖'});
   const pool2 = SV.simple ? pool.filter(q => !['combo', 'prey', 'book', 'call'].includes(q.kind)) : pool;
-  Q = pool2[Math.floor(Math.random() * pool2.length)]; Q.have = 0; if (SV.simple) say({eat: '找' + (Q.type ? FOOD[Q.type].name : '吃的'), eatany: '吃东西', gold: '找金色的食物', nest: '找恐龙蛋', lost: '帮宝宝找妈妈', collect: '找宝贝', home: '回家', fly: '飞一飞', dance: '跳舞', greet: '打招呼', math: '数一数', goal: '踢球进门', shake: '撞大树', rings: '飞过光环', visit: '去' + (Q.biome ? BIOMES[Q.biome].name : '')}[Q.kind] || '');
+  Q = pool2[Math.floor(Math.random() * pool2.length)]; Q.have = 0; if (SV.simple) say({eat: '找' + (Q.type ? FOOD[Q.type].name : '吃的'), eatany: '吃东西', gold: '找金色的食物', nest: '找恐龙蛋', lost: '帮宝宝找妈妈', collect: '找宝贝', home: '回家', fly: '飞一飞', dance: '跳舞', greet: '打招呼', math: '数一数', goal: '踢球进门', shake: '撞大树', rings: '飞过光环', jump: '跳一跳', visit: '去' + (Q.biome ? BIOMES[Q.biome].name : '')}[Q.kind] || '');
   if (Q.kind === 'visit') Q.target = searchBiome(Q.biome);
   showQuest();
 }
@@ -697,7 +722,7 @@ function questEvent(kind, arg) {
   if (Q.kind === 'gold' && kind === 'gold') hit = true;
   if (Q.kind === 'nest' && kind === 'nest') hit = true;
   if (Q.kind === 'lost' && kind === 'lost') hit = true;
-  if (['dance', 'greet', 'math', 'goal', 'shake', 'rings'].includes(Q.kind) && kind === Q.kind) hit = true;
+  if (['dance', 'greet', 'math', 'goal', 'shake', 'rings', 'jump'].includes(Q.kind) && kind === Q.kind) hit = true;
   if ((Q.kind === 'collect' && kind === 'collect') || (Q.kind === 'home' && kind === 'home') || (Q.kind === 'fly' && kind === 'fly')) hit = true;
   if (Q.kind === 'call' && kind === 'call' && arg > 0) hit = true;
   if (Q.kind === 'book' && kind === 'book') hit = true;
@@ -812,8 +837,8 @@ function intro() {
   G.paused = true;
   if (SV.simple !== false && !G.introFull) return introKid();
   $('box').innerHTML = `<h1>🥚 恐龙长大记</h1><p>你是一只刚出生的小恐龙。在大陆上走来走去，<b>吃东西长大</b>，吃饱了就能<b>进化</b>成更大的恐龙！</p>
-   <div class="legend">${MOB ? '<span>🕹️ 左下角摇杆 = 走路，推到底会跑</span><span>👆 轻点地面 = 走过去</span><span>☝️ 单指滑动 = 转视角</span><span>🤏 双指捏合 = 拉近拉远</span><span>➤ 屏幕边的箭头指向最近的食物</span><span>🔒 太大的食物，要长大才能吃</span><span>💨 冲刺按钮 = 跑得更快</span><span>🎵 叫一声按钮</span>' : `<span>🖱️ 点地面 = 走过去</span><span>🖱️ 按住拖动 = 转动视角</span><span>⌨️ ↑ 往前走（走久了会跑）← → 转身</span><span>⌨️ Q / E 转视角</span><span>🔍 滚轮 = 拉近拉远</span><span>➤ 屏幕边的箭头指向最近的食物</span><span>🔒 太大的食物，要长大才能吃</span><span>⭐ 选对擅长的食物长得更快</span><span>💨 空格 = 冲刺</span><span>🎵 C 键 = 叫一声</span>`}</div>
-   <p>这片大陆<b>没有边界</b>，可以一直走下去：🌿蕨类森林、🌼开花草原、💧大河湿地、🌴苏铁海岸、🏜️红岩台地会一片接一片出现。</p><p>🎯 左上角有小任务；✨金色食物成长 ×3；连续吃会有“连吃”奖励；吃肉的恐龙还可以追小恐龙。</p><p>🥚 小地图上的蛋是恐龙蛋窝，走过去会孵出恐龙宝宝跟着你；❓ 是迷路的恐龙宝宝，带它去找 💗 妈妈；📖 遇到新恐龙会记进菜单里的图鉴。</p><p>🏠 你有自己的小窝（小地图上的 🏠）：路上捡到闪着光的装饰品可以带回家摆，孵出来的宝宝也会住在家里。🪽 右边的按钮可以变成翼龙在天上飞。一年四季会慢慢变化。</p><p>🎵 「叫一声」附近的恐龙会回应你。天会慢慢变黑再变亮，偶尔下小雨，雨后有彩虹（菜单里可以关掉）。</p>
+   <div class="legend">${MOB ? '<span>🕹️ 左下角摇杆 = 走路，推到底会跑</span><span>👆 轻点地面 = 走过去</span><span>☝️ 单指滑动 = 转视角</span><span>🤏 双指捏合 = 拉近拉远</span><span>➤ 屏幕边的箭头指向最近的食物</span><span>🔒 太大的食物，要长大才能吃</span><span>⬆️ 跳按钮 = 跳一跳</span><span>💨 冲刺按钮 = 跑得更快</span><span>🎵 叫一声按钮</span>' : `<span>🖱️ 点地面 = 走过去</span><span>🖱️ 按住拖动 = 转动视角</span><span>⌨️ ↑ 往前走（走久了会跑）← → 转身</span><span>⌨️ Q / E 转视角</span><span>🔍 滚轮 = 拉近拉远</span><span>➤ 屏幕边的箭头指向最近的食物</span><span>🔒 太大的食物，要长大才能吃</span><span>⭐ 选对擅长的食物长得更快</span><span>⬆️ 空格 = 跳</span><span>💨 Shift = 冲刺</span><span>🎵 C 键 = 叫一声</span>`}</div>
+   <p>这片大陆<b>没有边界</b>，可以一直走下去：🌿蕨类森林、🌼开花草原、💧大河湿地、🌴苏铁海岸、🏜️红岩台地会一片接一片出现。</p><p>🎯 左上角有小任务；✨金色食物成长 ×3；连续吃会有“连吃”奖励；吃肉的恐龙还可以追小恐龙。</p><p>🥚 小地图上的蛋是恐龙蛋窝，走过去会孵出恐龙宝宝跟着你；❓ 是迷路的恐龙宝宝，带它去找 💗 妈妈；📖 遇到新恐龙会记进菜单里的图鉴。</p><p>🏠 你有自己的小窝（小地图上的 🏠）：路上捡到闪着光的装饰品可以带回家摆，孵出来的宝宝也会住在家里。🪽 右边的按钮可以变成翼龙在天上飞。一年四季会慢慢变化。</p><p>⚽ 地上有个大球，把它顶进球门 🥅；🌳 跑过去撞大树，果子会掉下来；🪽 变成翼龙可以穿过天上的金色光环 ⭕。</p><p>🎵 「叫一声」附近的恐龙会回应你。天会慢慢变黑再变亮，偶尔下小雨，雨后有彩虹（菜单里可以关掉）。</p>
    <p style="color:#6c7563">这里没有时间限制，也不会输。碰到大恐龙只会被轻轻推开。</p>
    <button class="btn" id="startBtn">${SV.seen ? '继续冒险' : '出发！'}</button> <button class="btn light" id="toKid">🦕 简单模式</button>`;
   $('overlay').classList.add('show');

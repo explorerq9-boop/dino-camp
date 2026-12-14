@@ -135,7 +135,8 @@ export function locomote(D, v, dt) {
   if (L.att > 0) L.att = Math.max(0, L.att - dt);
   // 张嘴动作只轻轻混进去一半，慢慢进慢慢出，不会猛甩头
   const aw = L.att > 0 ? 0.5 * Math.min(1, L.att * 3, (L.attDur - L.att) * 3 + 0.1) : 0;
-  for (const n of ['Idle', 'Walk', 'Run']) { L.w[n] += (tw[n] - L.w[n]) * k; A[n].setEffectiveWeight(L.w[n] * (1 - aw)); }
+  const jw = L.jw || 0; // 跳的时候，走跑的动作让给“跳”的动作
+  for (const n of ['Idle', 'Walk', 'Run']) { L.w[n] += (tw[n] - L.w[n]) * k; A[n].setEffectiveWeight(L.w[n] * (1 - aw) * (1 - jw)); }
   const sgn = v < 0 ? -1 : 1;
   A.Walk.timeScale = sgn * Math.max(0.35, Math.min(2.2, av / walkV));
   A.Run.timeScale = sgn * Math.max(0.5, Math.min(1.8, av / runV));
@@ -146,6 +147,15 @@ export function bite(D) {
   const a = D.acts.Attack; if (!a || !D.loco) return; a.reset(); a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.play();
   D.loco.attDur = 1.3; D.loco.att = D.loco.attDur; a.timeScale = a.getClip().duration / D.loco.attDur;
 }
+
+// 跳：Jump 动画本来是“原地蹲下-跳起-落地”，蹲得太久。这里由外面按真实的起跳、空中、落地
+// 去控制动画走到哪一帧（frac 是动画进度 0~1），w 是这个动作的权重
+export function jumpPose(D, frac, w) {
+  const a = D.acts.Jump; if (!a || !D.loco) return;
+  if (!D.loco.jOn) { a.reset(); a.setLoop(THREE.LoopOnce, 1); a.play(); D.loco.jOn = true; }
+  a.paused = true; a.time = a.getClip().duration * frac; a.setEffectiveWeight(w); D.loco.jw = w;
+}
+export function jumpEnd(D) { const a = D.acts.Jump; if (!a || !D.loco) return; a.stop(); D.loco.jOn = false; D.loco.jw = 0; }
 
 // 扭头：把脖子和头绕竖直方向转一个角度（看食物、看玩家）
 const _q = new THREE.Quaternion(), _pq = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
