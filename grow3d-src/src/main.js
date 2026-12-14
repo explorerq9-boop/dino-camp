@@ -9,6 +9,7 @@ import {SEASONS, SEASON, createFlakes} from './season.js';
 import {RNG, WATER_Y, H, biomeAt, BIOMES, CH, createWorld, makeKind, buildWater, buildSky, WIND, NEAR} from './world.js';
 import {FOOD, FOOD_KEYS, makeFood} from './food.js';
 import {createPlay} from './play.js';
+import {createMusic} from './music.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'dinogrow3d_v1';
@@ -33,11 +34,16 @@ if (!(SV.stage >= 0 && SV.stage < STAGES.length) || SV.path.length !== SV.stage 
 
 /* ---------- 声音（默认关） ---------- */
 let actx = null;
-function tone(fs, vol = 0.05, gap = 0.12) { if (!SV.sound) return; try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); const t0 = actx.currentTime;
+const getAC = () => { try { return (actx = actx || new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { return null; } };
+function tone(fs, vol = 0.05, gap = 0.12) { if (!SV.sound) return; try { getAC(); const t0 = actx.currentTime;
   fs.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + i * gap); g.gain.linearRampToValueAtTime(vol, t0 + i * gap + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * gap + 0.35); o.connect(g).connect(actx.destination); o.start(t0 + i * gap); o.stop(t0 + i * gap + 0.4); }); } catch (e) {} }
 // iPhone/iPad：声音要在“点了一下”之后才能响；切到后台再回来也要重新叫醒
 const wakeAudio = () => { try { if (actx && actx.state !== 'running') actx.resume(); } catch (e) {} };
 addEventListener('pointerdown', wakeAudio, true); addEventListener('keydown', wakeAudio, true);
+// 背景音乐：打开声音就有；白天/晚上/飞/冬天各有曲子
+const MUSIC = createMusic(getAC);
+const musicOn = () => !!SV.sound && SV.music !== false;
+const musicWant = () => G.fly ? 'sky' : ENV && ENV.night > 0.5 ? 'night' : G.season === 'winter' ? 'snow' : 'day';
 function say(t) { if (!SV.sound || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-CN'; u.rate = SV.simple ? 0.8 : 0.9; u.pitch = 1.15; speechSynthesis.speak(u); } catch (e) {} }
 let tipT = 0; function tip(t, ms = 3000) {
   if (SV.simple && KID) { const k = KID.simplify(t); KID.card(k.icon, k.line, Math.max(2400, Math.min(ms, 3500))); return; } const e = $('tip'); e.innerHTML = t; e.classList.add('show'); clearTimeout(tipT); tipT = setTimeout(() => e.classList.remove('show'), ms); }
@@ -838,7 +844,7 @@ function intro() {
   if (SV.simple !== false && !G.introFull) return introKid();
   $('box').innerHTML = `<h1>🥚 恐龙长大记</h1><p>你是一只刚出生的小恐龙。在大陆上走来走去，<b>吃东西长大</b>，吃饱了就能<b>进化</b>成更大的恐龙！</p>
    <div class="legend">${MOB ? '<span>🕹️ 左下角摇杆 = 走路，推到底会跑</span><span>👆 轻点地面 = 走过去</span><span>☝️ 单指滑动 = 转视角</span><span>🤏 双指捏合 = 拉近拉远</span><span>➤ 屏幕边的箭头指向最近的食物</span><span>🔒 太大的食物，要长大才能吃</span><span>⬆️ 跳按钮 = 跳一跳</span><span>💨 冲刺按钮 = 跑得更快</span><span>🎵 叫一声按钮</span>' : `<span>🖱️ 点地面 = 走过去</span><span>🖱️ 按住拖动 = 转动视角</span><span>⌨️ ↑ 往前走（走久了会跑）← → 转身</span><span>⌨️ Q / E 转视角</span><span>🔍 滚轮 = 拉近拉远</span><span>➤ 屏幕边的箭头指向最近的食物</span><span>🔒 太大的食物，要长大才能吃</span><span>⭐ 选对擅长的食物长得更快</span><span>⬆️ 空格 = 跳</span><span>💨 Shift = 冲刺</span><span>🎵 C 键 = 叫一声</span>`}</div>
-   <p>这片大陆<b>没有边界</b>，可以一直走下去：🌿蕨类森林、🌼开花草原、💧大河湿地、🌴苏铁海岸、🏜️红岩台地会一片接一片出现。</p><p>🎯 左上角有小任务；✨金色食物成长 ×3；连续吃会有“连吃”奖励；吃肉的恐龙还可以追小恐龙。</p><p>🥚 小地图上的蛋是恐龙蛋窝，走过去会孵出恐龙宝宝跟着你；❓ 是迷路的恐龙宝宝，带它去找 💗 妈妈；📖 遇到新恐龙会记进菜单里的图鉴。</p><p>🏠 你有自己的小窝（小地图上的 🏠）：路上捡到闪着光的装饰品可以带回家摆，孵出来的宝宝也会住在家里。🪽 右边的按钮可以变成翼龙在天上飞。一年四季会慢慢变化。</p><p>⚽ 地上有个大球，把它顶进球门 🥅；🌳 跑过去撞大树，果子会掉下来；🪽 变成翼龙可以穿过天上的金色光环 ⭕。</p><p>🎵 「叫一声」附近的恐龙会回应你。天会慢慢变黑再变亮，偶尔下小雨，雨后有彩虹（菜单里可以关掉）。</p>
+   <p>这片大陆<b>没有边界</b>，可以一直走下去：🌿蕨类森林、🌼开花草原、💧大河湿地、🌴苏铁海岸、🏜️红岩台地会一片接一片出现。</p><p>🎯 左上角有小任务；✨金色食物成长 ×3；连续吃会有“连吃”奖励；吃肉的恐龙还可以追小恐龙。</p><p>🥚 小地图上的蛋是恐龙蛋窝，走过去会孵出恐龙宝宝跟着你；❓ 是迷路的恐龙宝宝，带它去找 💗 妈妈；📖 遇到新恐龙会记进菜单里的图鉴。</p><p>🏠 你有自己的小窝（小地图上的 🏠）：路上捡到闪着光的装饰品可以带回家摆，孵出来的宝宝也会住在家里。🪽 右边的按钮可以变成翼龙在天上飞。一年四季会慢慢变化。</p><p>⚽ 地上有个大球，把它顶进球门 🥅；🌳 跑过去撞大树，果子会掉下来；🪽 变成翼龙可以穿过天上的金色光环 ⭕。</p><p>🎵 「叫一声」附近的恐龙会回应你。天会慢慢变黑再变亮，偶尔下小雨，雨后有彩虹（菜单里可以关掉）。点右上角 🔇 打开声音，还会有轻轻的背景音乐，白天、晚上、飞的时候、冬天各不一样。</p>
    <p style="color:#6c7563">这里没有时间限制，也不会输。碰到大恐龙只会被轻轻推开。</p>
    <button class="btn" id="startBtn">${SV.seen ? '继续冒险' : '出发！'}</button> <button class="btn light" id="toKid">🦕 简单模式</button>`;
   $('overlay').classList.add('show');
@@ -870,7 +876,7 @@ $('menuBtn').onclick = () => {
    <p><button class="btn light" id="goHome">🏠 回家</button> <button class="btn light" id="setHome">📍 在这里安家</button> <button class="btn light" id="flyMenu">${G.fly ? '🦖 变回恐龙' : '🪽 变成翼龙飞'}</button></p>
    <p>🍃 季节：${['auto', ...SEASONS.map(x => x.id)].map(id => `<button class="sbtn${(SV.seasonMode || 'auto') === id ? ' on' : ''}" data-s="${id}">${id === 'auto' ? '🔄 会变化' : SEASONS.find(x => x.id === id).icon + ' 一直' + SEASONS.find(x => x.id === id).name}</button>`).join('')}</p>
    <p><button class="btn light" id="dayBtn">🌗 白天黑夜：${SV.daynight !== false ? '会变化' : '一直白天'}</button> <button class="btn light" id="wxBtn">🌧️ 下雨：${SV.weather !== false ? '会下' : '不下'}</button></p>
-   <p><button class="btn light" id="huntBtn">🦖 捕猎小恐龙：${SV.hunt ? '开' : '关'}</button></p>
+   <p><button class="btn light" id="musBtn">🎵 背景音乐：${musicOn() ? '开' : '关'}</button> <button class="btn light" id="huntBtn">🦖 捕猎小恐龙：${SV.hunt ? '开' : '关'}</button></p>
    <button class="btn" id="resume">继续</button><button class="btn light" id="howBtn">怎么玩</button><button class="btn light" id="restart">重新长大</button>`;
   $('overlay').classList.add('show');
   $('resume').onclick = () => { $('overlay').classList.remove('show'); G.paused = false; };
@@ -884,6 +890,7 @@ $('menuBtn').onclick = () => {
   document.querySelectorAll('.sbtn').forEach(b => b.onclick = () => { SV.seasonMode = b.dataset.s; save(); document.querySelectorAll('.sbtn').forEach(x => x.classList.toggle('on', x === b)); });
   $('dayBtn').onclick = e => { SV.daynight = SV.daynight === false; save(); e.target.textContent = `🌗 白天黑夜：${SV.daynight !== false ? '会变化' : '一直白天'}`; };
   $('wxBtn').onclick = e => { SV.weather = SV.weather === false; save(); e.target.textContent = `🌧️ 下雨：${SV.weather !== false ? '会下' : '不下'}`; };
+  $('musBtn').onclick = e => { if (musicOn()) SV.music = false; else { SV.music = true; SV.sound = true; SV.quiet = false; } save(); updHud(); e.target.textContent = `🎵 背景音乐：${musicOn() ? '开' : '关'}`; };
   $('huntBtn').onclick = e => { SV.hunt = !SV.hunt; save(); e.target.textContent = `🦖 捕猎小恐龙：${SV.hunt ? '开' : '关'}`; if (Q && Q.kind === 'prey' && !SV.hunt) newQuest(); };
   let armed = false; $('restart').onclick = e => { if (!armed) { armed = true; e.target.textContent = '再按一次确认'; return; }
     SV.stage = 0; SV.path = ['baby']; SV.xp = 0; save(); spawnPlayer(false); PL.scaleAnim = 1; updHud(); $('overlay').classList.remove('show'); G.paused = false; tip('又变回恐龙宝宝啦，这次试试另一条路线吧！'); };
@@ -896,6 +903,7 @@ const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 function frame(ts) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.1, (ts - (last || ts)) / 1000); last = ts;
+  MUSIC.update(dt, musicOn(), musicWant());
   if (G.paused && G.drawnPaused) return; // 弹窗时不重画，省电
   G.t += dt;
   if (!G.paused) { if (G.fly) updateFly(dt); else if (!G.dance) updatePlayer(dt); else { PL.spd = 0; PL.animV = 0; locomote(PL.D, 0, dt); } updateNPCs(dt); updatePrey(dt); updateItems(dt); updateQuestArrow(); LIFE.update(dt); PLAY.update(dt); if ((G.bookT = (G.bookT || 0) - dt) < 0) { G.bookT = 0.5; checkBook(); } }
@@ -932,7 +940,7 @@ function frame(ts) {
   if (dt > 0.034) { slowT += dt; fastT = 0; } else { fastT += dt; slowT = Math.max(0, slowT - dt * 0.5); }
   if (slowT > 2) { slowT = 0; if (PR > 1) { PR = 1; renderer.setPixelRatio(PR); } else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (PR > 0.7) { PR = 0.7; renderer.setPixelRatio(PR); } }
 }
-window.__G = {get KID() { return KID; }, get PLAY() { return PLAY; }, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
+window.__G = {get KID() { return KID; }, get PLAY() { return PLAY; }, MUSIC, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
 const unpause = () => { G.drawnPaused = false; };
 new MutationObserver(unpause).observe($('overlay'), {attributes: true});
 init().catch(e => { $('loadTxt').textContent = '加载出错了：' + e.message; console.error(e); });
