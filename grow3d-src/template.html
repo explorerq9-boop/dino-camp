@@ -155,6 +155,10 @@ body.simple #jumpBtn{right:124px;bottom:24px;width:84px;height:84px;font-size:34
 body.flying #jumpBtn{display:none}
 @media (max-height:520px){ body.mob #jumpBtn{right:21px;bottom:100px;width:70px;height:70px;font-size:20px}
   body.simple #jumpBtn{right:256px;bottom:14px;width:70px;height:70px;font-size:30px} }
+#bigMsg{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%) scale(.4);font-size:96px;font-weight:900;color:#fff;text-shadow:0 5px 0 #e07a1f,0 10px 24px rgba(0,0,0,.35);pointer-events:none;z-index:5;opacity:0;white-space:nowrap;-webkit-text-stroke:2px #c8601a}
+#bigMsg.pop{animation:bigpop .45s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes bigpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+body.mob #bigMsg{font-size:64px;top:30%}
 </style></head><body>
 <div id="game"></div>
 <div id="fx"></div>
@@ -167,6 +171,7 @@ body.flying #jumpBtn{display:none}
 </div>
 <div class="panel" id="mapBox"><canvas id="map" width="150" height="150"></canvas></div>
 <div id="tip" class="panel"></div>
+<div id="bigMsg"></div>
 <div id="kidCard"></div>
 <div id="danceBox"><div id="danceIcon">💃</div><div id="danceWord"></div><div id="danceNext"></div><div id="danceDots"></div></div>
 <button class="kbtn" id="danceBtn">💃<small>跳舞</small></button>

@@ -10,6 +10,7 @@ import {RNG, WATER_Y, H, biomeAt, BIOMES, CH, createWorld, makeKind, buildWater,
 import {FOOD, FOOD_KEYS, makeFood} from './food.js';
 import {createPlay} from './play.js';
 import {createMusic} from './music.js';
+import {createFun} from './fun.js';
 
 const $ = id => document.getElementById(id);
 const KEY = 'dinogrow3d_v1';
@@ -37,6 +38,9 @@ let actx = null;
 const getAC = () => { try { return (actx = actx || new (window.AudioContext || window.webkitAudioContext)()); } catch (e) { return null; } };
 function tone(fs, vol = 0.05, gap = 0.12) { if (!SV.sound) return; try { getAC(); const t0 = actx.currentTime;
   fs.forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0, t0 + i * gap); g.gain.linearRampToValueAtTime(vol, t0 + i * gap + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * gap + 0.35); o.connect(g).connect(actx.destination); o.start(t0 + i * gap); o.stop(t0 + i * gap + 0.4); }); } catch (e) {} }
+// 音调滑上去/滑下去（蹦蹦蘑菇的“嘣～”）
+function sweep(f0, f1, dur = 0.3, vol = 0.05) { if (!SV.sound) return; try { getAC(); const t0 = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
+  o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + dur); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.12); o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + dur + 0.15); } catch (e) {} }
 // iPhone/iPad：声音要在“点了一下”之后才能响；切到后台再回来也要重新叫醒
 const wakeAudio = () => { try { if (actx && actx.state !== 'running') actx.resume(); } catch (e) {} };
 addEventListener('pointerdown', wakeAudio, true); addEventListener('keydown', wakeAudio, true);
@@ -82,7 +86,7 @@ async function loadGLB(path) {
 const G = {t: 0, paused: true, dance: false, items: [], npcs: [], prey: [], parts: [], curBiome: null};
 const PL = {x: -40, z: -40, dir: 0, vx: 0, vz: 0, D: null, len: 2, tx: null, tz: null, bump: 0, eatT: 0, scaleAnim: 1};
 
-let WORLD = null, LIFE = null, ENV = null, HOME = null, FLAKES = null, KID = null, PLAY = null;
+let WORLD = null, LIFE = null, ENV = null, HOME = null, FLAKES = null, KID = null, PLAY = null, FUN = null;
 async function init() {
   const prog = (t) => { $('loadTxt').textContent = t; };
   prog('正在搭建世界…');
@@ -110,6 +114,7 @@ async function init() {
   KID = createKid({SV, G, PL, say, tone, burstAt, floatText, gainXP, save, H, bite, notesAt, questEvent, playerD: () => PL.D, nearDinos: r => G.npcs.filter(n => n.D.holder.visible && Math.hypot(n.x - PL.x, n.z - PL.z) < r)});
   HOME = createHome({world: WORLD, scene, PL, G, SV, MOB, tip, burstAt, floatText, tone, save, questEvent, findLand, blocked, glowTex: glowTex()});
   PLAY = createPlay({scene, PL, G, SV, world: () => WORLD, blocked, burstAt, floatText, tip, tone, gainXP, questEvent, addFood, ripple: LIFE.ripple, save, npcLen: id => NPC_LEN[id], canTip: () => !$('tip').classList.contains('show') && !G.bookQ?.length});
+  FUN = createFun({scene, PL, G, SV, MOB, blocked, burstAt, floatText, tip, tone, sweep, gainXP, questEvent, addFood, save, superJump, bigMsg, chestFood, curId, ball: () => PLAY.ball, glowTex: glowTex(), canTip: () => !$('tip').classList.contains('show') && !G.bookQ?.length});
   makeButterflies(); updHud(); applyMode(); newQuest(true);
   prog('正在准备画面…'); await new Promise(r => setTimeout(r, 30)); try { camera.position.set(PL.x, H(PL.x, PL.z) + 6, PL.z - 10); camera.lookAt(PL.x, 0, PL.z); renderer.compile(scene, camera); } catch (e) {}
   $('loading').style.display = 'none';
@@ -276,6 +281,10 @@ function updateJump(dt, gy) {
     if (PL.len > 6) { for (const n of G.npcs) if (Math.hypot(n.x - PL.x, n.z - PL.z) < 30) n.lookT = 2; tone([110, 98], 0.05, 0.06); }
   }
 }
+// 被蹦蹦蘑菇弹起来：A = 弹多高，T = 在空中多久，keep = 保留多少前进速度
+function superJump(A, T, keep = 0.4, flip = false) { PL.air = {t: 0, T, g: 8 * A / (T * T), flip}; PL.jvy = 4 * A / T; PL.landT = 0; PL.squash = 0; PL.spd *= keep; }
+// 屏幕中间的大字（赛跑倒数）
+function bigMsg(t, ms = 1000) { const el = $('bigMsg'); el.textContent = t; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(bigMsg.t); bigMsg.t = setTimeout(() => el.classList.remove('pop'), ms); }
 function updatePlayer(dt) {
   // 键盘：←→ 转身，↑ 往前走（走一会儿会自己跑起来），↓ 往后退
   let turn = 0, fwd = 0;
@@ -327,7 +336,10 @@ function updatePlayer(dt) {
   PL.pitch += (Math.atan2(by - fy, PL.len * 0.7) * 0.8 - PL.pitch) * Math.min(1, dt * 6);
   PL.lean += (-PL.turnV * Math.min(1, Math.abs(PL.spd) / (PL.len * 0.8)) * 0.09 - PL.lean) * Math.min(1, dt * 6);
   updateJump(dt, y);
-  D.holder.rotation.order = 'YXZ'; D.holder.position.set(PL.x, y + PL.jy, PL.z); D.holder.rotation.set(PL.pitch + (PL.air ? -Math.max(-0.25, Math.min(0.25, PL.jvy * 0.03)) : 0), PL.dir, PL.lean);
+  // 翻跟头：绕着身体中间转一圈（不是绕着脚）
+  let fl = 0; if (PL.air && PL.air.flip) { const k = Math.min(1, Math.max(0, (PL.air.t / PL.air.T - 0.12) / 0.62)); fl = Math.PI * 2 * k * k * (3 - 2 * k); }
+  const fc = PL.len * 0.3, fs = Math.sin(fl) * fc;
+  D.holder.rotation.order = 'YXZ'; D.holder.position.set(PL.x - Math.sin(PL.dir) * fs, y + PL.jy + fc - Math.cos(fl) * fc, PL.z - Math.cos(PL.dir) * fs); D.holder.rotation.set(PL.pitch + (PL.air && !fl ? -Math.max(-0.25, Math.min(0.25, PL.jvy * 0.03)) : 0) + fl, PL.dir, PL.lean);
   PL.scaleAnim += (1 - PL.scaleAnim) * Math.min(1, dt * 3); PL.grow += (growTarget() - PL.grow) * Math.min(1, dt * 2); const sc = PL.scaleAnim * PL.grow, sq = Math.sin(Math.min(1, PL.squash) * Math.PI) * 0.13;
   D.holder.scale.set(sc * (1 + sq * 0.5), sc * (1 - sq), sc * (1 + sq * 0.5)); PL.squash = Math.max(0, PL.squash - dt * 4);
   locomote(D, PL.animV, dt);
@@ -380,16 +392,21 @@ function spawnFood(near) {
   if (!p) return false;
   const it = addFood(type, p.x, p.z);
   // 偶尔出现闪闪发光的金色食物
-  if (f.tier <= st && Math.random() < 0.05) { it.gold = true; const obj = it.obj; const gm = new THREE.MeshStandardMaterial({color: '#ffd23f', emissive: '#ff9d00', emissiveIntensity: 0.45, metalness: 0.35, roughness: 0.3}); gm.userData.own = true;
-    obj.userData.body.traverse(o => { if (o.isMesh) o.material = gm; }); obj.userData.body.scale.multiplyScalar(1.15); }
+  if (f.tier <= st && Math.random() < 0.05) makeGold(it);
   return true;
 }
+function makeGold(it) { it.gold = true; const obj = it.obj; const gm = new THREE.MeshStandardMaterial({color: '#ffd23f', emissive: '#ff9d00', emissiveIntensity: 0.45, metalness: 0.35, roughness: 0.3}); gm.userData.own = true;
+  obj.userData.body.traverse(o => { if (o.isMesh) o.material = gm; }); obj.userData.body.scale.multiplyScalar(1.15); }
+// 宝箱里掉出来的食物：挑你爱吃、又能吃得下的
+function chestFood() { const sp = spInfo(curId()), ok = FOOD_KEYS.filter(k => FOOD[k].tier <= SV.stage + 1 && !FOOD[k].water && !FOOD[k].biomes);
+  const fav = ok.filter(k => FOOD[k].kind === sp.diet); if (sp.diet === 'plant' && Math.random() < 0.5) return 'fruit'; const L = fav.length ? fav : ok; return L.length ? L[Math.floor(Math.random() * L.length)] : 'fruit'; }
 // 放一个食物；fallFrom = 从树上掉下来（落地之前不能吃）
 function addFood(type, x, z, o = {}) {
   const f = FOOD[type], obj = makeFood(type), y = f.water ? WATER_Y : H(x, z);
   obj.position.set(x, y, z); obj.rotation.y = Math.random() * 6; scene.add(obj);
   const it = {type, x, z, y, obj, ph: Math.random() * 6, eaten: 0};
   if (o.fallFrom !== undefined) { it.fall = {y: o.fallFrom, vy: 0, delay: o.delay || 0}; obj.position.y = o.fallFrom; obj.visible = false; }
+  if (o.gold) makeGold(it);
   G.items.push(it); return it;
 }
 function eat(it, i) {
@@ -481,7 +498,9 @@ function updateLife(dt) {
   }
   // 屏幕边上的小箭头：指向最近的、能吃的食物
   let best = null, bd = 70 * 70; const ring = PLAY && PLAY.nextRing();
+  const fa = !ring && FUN && FUN.arrow();
   if (ring) best = {x: ring.x, y: ring.y - 0.5, z: ring.z, icon: '⭕'};
+  else if (fa && Math.hypot(fa.x - PL.x, fa.z - PL.z) < 90) best = fa;
   else for (const it of G.items) { if (it.eaten || it.fall || FOOD[it.type].tier > SV.stage + 1) continue; const d = (it.x - PL.x) ** 2 + (it.z - PL.z) ** 2; if (d < bd) { bd = d; best = it; } }
   const el = $('foodArrow');
   if (best && !G.paused) { const v = new THREE.Vector3(best.x, best.y + 0.5, best.z).project(camera); const behind = v.z > 1;
@@ -708,9 +727,13 @@ function newQuest(first) {
   if (PLAY && PLAY.ball.on) { const gq = {kind: 'goal', need: 1, text: () => '把大球 ⚽ 顶进球门 🥅（看小地图）', pic: '⚽'}; pool.push(gq, gq); }
   { const sq = {kind: 'shake', need: 2, text: n => `撞一撞大树，摇下 ${n} 次果子 🌳`, pic: '🌳'}; pool.push(sq, sq); }
   if (!first) pool.push({kind: 'rings', need: 5, text: n => `变成翼龙，飞过 ${n} 个光环 ⭕`, pic: '⭕'});
+  { const bq = {kind: 'bounce', need: 3, text: n => `在蹦蹦蘑菇 🍄 上弹 ${n} 下`, pic: '🍄'}; pool.push(bq); }
+  { const st = {kind: 'star', need: 8, text: n => `沿着星星小路，捡 ${n} 颗星星 ⭐`, pic: '⭐'}; pool.push(st, st); }
+  if (FUN && FUN.TR.built) pool.push({kind: 'chest', need: 1, text: () => '找到宝箱 🎁 打开它（跟着星星走）', pic: '🎁'});
+  if (FUN && FUN.raceReady()) { const rq = {kind: 'race', need: 1, text: () => '和恐龙朋友赛跑，赢一次 🏁', pic: '🏁'}; pool.push(rq, rq); }
   if (Object.keys(SV.book).length < BOOK.length) pool.push({kind: 'book', need: 1, text: () => '发现一种新的恐龙 📖'});
   const pool2 = SV.simple ? pool.filter(q => !['combo', 'prey', 'book', 'call'].includes(q.kind)) : pool;
-  Q = pool2[Math.floor(Math.random() * pool2.length)]; Q.have = 0; if (SV.simple) say({eat: '找' + (Q.type ? FOOD[Q.type].name : '吃的'), eatany: '吃东西', gold: '找金色的食物', nest: '找恐龙蛋', lost: '帮宝宝找妈妈', collect: '找宝贝', home: '回家', fly: '飞一飞', dance: '跳舞', greet: '打招呼', math: '数一数', goal: '踢球进门', shake: '撞大树', rings: '飞过光环', jump: '跳一跳', visit: '去' + (Q.biome ? BIOMES[Q.biome].name : '')}[Q.kind] || '');
+  Q = pool2[Math.floor(Math.random() * pool2.length)]; Q.have = 0; if (SV.simple) say({eat: '找' + (Q.type ? FOOD[Q.type].name : '吃的'), eatany: '吃东西', gold: '找金色的食物', nest: '找恐龙蛋', lost: '帮宝宝找妈妈', collect: '找宝贝', home: '回家', fly: '飞一飞', dance: '跳舞', greet: '打招呼', math: '数一数', goal: '踢球进门', shake: '撞大树', rings: '飞过光环', jump: '跳一跳', bounce: '蹦蹦蘑菇', star: '捡星星', chest: '找宝箱', race: '赛跑', visit: '去' + (Q.biome ? BIOMES[Q.biome].name : '')}[Q.kind] || '');
   if (Q.kind === 'visit') Q.target = searchBiome(Q.biome);
   showQuest();
 }
@@ -728,7 +751,7 @@ function questEvent(kind, arg) {
   if (Q.kind === 'gold' && kind === 'gold') hit = true;
   if (Q.kind === 'nest' && kind === 'nest') hit = true;
   if (Q.kind === 'lost' && kind === 'lost') hit = true;
-  if (['dance', 'greet', 'math', 'goal', 'shake', 'rings', 'jump'].includes(Q.kind) && kind === Q.kind) hit = true;
+  if (['dance', 'greet', 'math', 'goal', 'shake', 'rings', 'jump', 'bounce', 'star', 'chest', 'race'].includes(Q.kind) && kind === Q.kind) hit = true;
   if ((Q.kind === 'collect' && kind === 'collect') || (Q.kind === 'home' && kind === 'home') || (Q.kind === 'fly' && kind === 'fly')) hit = true;
   if (Q.kind === 'call' && kind === 'call' && arg > 0) hit = true;
   if (Q.kind === 'book' && kind === 'book') hit = true;
@@ -804,7 +827,7 @@ function drawMinimap() {
   x.fillStyle = '#c58cff'; for (const it of HOME.items) { x.beginPath(); x.arc(toX(it.x), toY(it.z), 3, 0, 7); x.fill(); }
   if (LIFE.lost) { const B = LIFE.lost, T = B.st === 'wait' ? B : B.mom, a = Math.atan2(T.x - PL.x, T.z - PL.z), d = Math.min(S / 2 - 9, Math.hypot(T.x - PL.x, T.z - PL.z) * k); x.font = '14px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(B.st === 'wait' ? '❓' : '💗', S / 2 + Math.sin(a) * d, S / 2 + Math.cos(a) * d); }
   if (LIFE.nest) { const a = Math.atan2(LIFE.nest.x - PL.x, LIFE.nest.z - PL.z), d = Math.min(S / 2 - 9, Math.hypot(LIFE.nest.x - PL.x, LIFE.nest.z - PL.z) * k); x.font = '14px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('🥚', S / 2 + Math.sin(a) * d, S / 2 + Math.cos(a) * d); }
-  PLAY.drawMap(x, toX, toY, S);
+  PLAY.drawMap(x, toX, toY, S); FUN.drawMap(x, toX, toY, S);
   if (Q && Q.kind === 'visit' && Q.target) { const a = Math.atan2(Q.target.x - PL.x, Q.target.z - PL.z); x.fillStyle = '#ffe066'; x.font = '16px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const d = Math.min(S / 2 - 10, Math.hypot(Q.target.x - PL.x, Q.target.z - PL.z) * k); x.fillText('🎯', S / 2 + Math.sin(a) * d, S / 2 + Math.cos(a) * d); }
   x.save(); x.translate(S / 2, S / 2); x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 22, -Math.PI / 2 - CAM.yaw - 0.5, -Math.PI / 2 - CAM.yaw + 0.5); x.closePath(); x.fill(); x.rotate(-PL.dir + Math.PI); x.fillStyle = '#ff5a3c'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -7); x.lineTo(5, 5); x.lineTo(-5, 5); x.closePath(); x.stroke(); x.fill(); x.restore();
 }
@@ -844,7 +867,7 @@ function intro() {
   if (SV.simple !== false && !G.introFull) return introKid();
   $('box').innerHTML = `<h1>🥚 恐龙长大记</h1><p>你是一只刚出生的小恐龙。在大陆上走来走去，<b>吃东西长大</b>，吃饱了就能<b>进化</b>成更大的恐龙！</p>
    <div class="legend">${MOB ? '<span>🕹️ 左下角摇杆 = 走路，推到底会跑</span><span>👆 轻点地面 = 走过去</span><span>☝️ 单指滑动 = 转视角</span><span>🤏 双指捏合 = 拉近拉远</span><span>➤ 屏幕边的箭头指向最近的食物</span><span>🔒 太大的食物，要长大才能吃</span><span>⬆️ 跳按钮 = 跳一跳</span><span>💨 冲刺按钮 = 跑得更快</span><span>🎵 叫一声按钮</span>' : `<span>🖱️ 点地面 = 走过去</span><span>🖱️ 按住拖动 = 转动视角</span><span>⌨️ ↑ 往前走（走久了会跑）← → 转身</span><span>⌨️ Q / E 转视角</span><span>🔍 滚轮 = 拉近拉远</span><span>➤ 屏幕边的箭头指向最近的食物</span><span>🔒 太大的食物，要长大才能吃</span><span>⭐ 选对擅长的食物长得更快</span><span>⬆️ 空格 = 跳</span><span>💨 Shift = 冲刺</span><span>🎵 C 键 = 叫一声</span>`}</div>
-   <p>这片大陆<b>没有边界</b>，可以一直走下去：🌿蕨类森林、🌼开花草原、💧大河湿地、🌴苏铁海岸、🏜️红岩台地会一片接一片出现。</p><p>🎯 左上角有小任务；✨金色食物成长 ×3；连续吃会有“连吃”奖励；吃肉的恐龙还可以追小恐龙。</p><p>🥚 小地图上的蛋是恐龙蛋窝，走过去会孵出恐龙宝宝跟着你；❓ 是迷路的恐龙宝宝，带它去找 💗 妈妈；📖 遇到新恐龙会记进菜单里的图鉴。</p><p>🏠 你有自己的小窝（小地图上的 🏠）：路上捡到闪着光的装饰品可以带回家摆，孵出来的宝宝也会住在家里。🪽 右边的按钮可以变成翼龙在天上飞。一年四季会慢慢变化。</p><p>⚽ 地上有个大球，把它顶进球门 🥅；🌳 跑过去撞大树，果子会掉下来；🪽 变成翼龙可以穿过天上的金色光环 ⭕。</p><p>🎵 「叫一声」附近的恐龙会回应你。天会慢慢变黑再变亮，偶尔下小雨，雨后有彩虹（菜单里可以关掉）。点右上角 🔇 打开声音，还会有轻轻的背景音乐，白天、晚上、飞的时候、冬天各不一样。</p>
+   <p>这片大陆<b>没有边界</b>，可以一直走下去：🌿蕨类森林、🌼开花草原、💧大河湿地、🌴苏铁海岸、🏜️红岩台地会一片接一片出现。</p><p>🎯 左上角有小任务；✨金色食物成长 ×3；连续吃会有“连吃”奖励；吃肉的恐龙还可以追小恐龙。</p><p>🥚 小地图上的蛋是恐龙蛋窝，走过去会孵出恐龙宝宝跟着你；❓ 是迷路的恐龙宝宝，带它去找 💗 妈妈；📖 遇到新恐龙会记进菜单里的图鉴。</p><p>🏠 你有自己的小窝（小地图上的 🏠）：路上捡到闪着光的装饰品可以带回家摆，孵出来的宝宝也会住在家里。🪽 右边的按钮可以变成翼龙在天上飞。一年四季会慢慢变化。</p><p>⚽ 地上有个大球，把它顶进球门 🥅；🌳 跑过去撞大树，果子会掉下来；🪽 变成翼龙可以穿过天上的金色光环 ⭕。</p><p>🍄 碰到蹦蹦蘑菇会被弹得高高的；⭐ 跟着星星小路走，尽头有宝箱 🎁；头上插着 🏁 的恐龙想和你赛跑，走到它旁边就开始。</p><p>🎵 「叫一声」附近的恐龙会回应你。天会慢慢变黑再变亮，偶尔下小雨，雨后有彩虹（菜单里可以关掉）。点右上角 🔇 打开声音，还会有轻轻的背景音乐，白天、晚上、飞的时候、冬天各不一样。</p>
    <p style="color:#6c7563">这里没有时间限制，也不会输。碰到大恐龙只会被轻轻推开。</p>
    <button class="btn" id="startBtn">${SV.seen ? '继续冒险' : '出发！'}</button> <button class="btn light" id="toKid">🦕 简单模式</button>`;
   $('overlay').classList.add('show');
@@ -906,7 +929,7 @@ function frame(ts) {
   MUSIC.update(dt, musicOn(), musicWant());
   if (G.paused && G.drawnPaused) return; // 弹窗时不重画，省电
   G.t += dt;
-  if (!G.paused) { if (G.fly) updateFly(dt); else if (!G.dance) updatePlayer(dt); else { PL.spd = 0; PL.animV = 0; locomote(PL.D, 0, dt); } updateNPCs(dt); updatePrey(dt); updateItems(dt); updateQuestArrow(); LIFE.update(dt); PLAY.update(dt); if ((G.bookT = (G.bookT || 0) - dt) < 0) { G.bookT = 0.5; checkBook(); } }
+  if (!G.paused) { if (G.fly) updateFly(dt); else if (!G.dance) updatePlayer(dt); else { PL.spd = 0; PL.animV = 0; locomote(PL.D, 0, dt); } updateNPCs(dt); updatePrey(dt); updateItems(dt); updateQuestArrow(); LIFE.update(dt); PLAY.update(dt); FUN.update(dt); if ((G.bookT = (G.bookT || 0) - dt) < 0) { G.bookT = 0.5; checkBook(); } }
   WORLD.update(PL.x, PL.z);
   if (!G.paused) { ENV.update(dt); seasonUpdate(dt); HOME.update(dt, LIFE.followers); $('homeBtn').style.display = HOME.near ? '' : 'none'; }
   PL.D.mixer.update(G.paused ? 0 : dt); if (Math.abs(PL.look) > 0.01) headTurn(PL.D, PL.look);
@@ -918,7 +941,8 @@ function frame(ts) {
   const behind = PL.dir + Math.PI;
   if (G.t - CAM.manualT > 2.5 && (Math.abs(PL.spd) > 0.5 || PL.tx !== null)) CAM.yaw += wrapA(behind - CAM.yaw) * Math.min(1, dt * (PL.spd < 0 ? 0.3 : 1.4) * (JOY.on ? Math.pow(PL.joyFwd || 0, 2) * 0.8 : 1));
   if (!G.camInit) CAM.yaw = behind;
-  const dist = (5 + PL.len * 1.35) * (G.zoom || 1), y0 = G.fly ? PL.fy - PL.len * 0.3 : H(PL.x, PL.z);
+  G.camJ = (G.camJ || 0) + ((G.fly ? 0 : (PL.jy || 0)) * 0.75 - (G.camJ || 0)) * Math.min(1, dt * 6);
+  const dist = (5 + PL.len * 1.35) * (G.zoom || 1), y0 = G.fly ? PL.fy - PL.len * 0.3 : H(PL.x, PL.z) + G.camJ;
   const cp = Math.cos(CAM.pitch), spch = Math.sin(CAM.pitch);
   const fx = -Math.sin(CAM.yaw), fz = -Math.cos(CAM.yaw); // 镜头朝向
   camLook.set(PL.x + fx * dist * 0.22, y0 + PL.len * 0.32 + dist * 0.1, PL.z + fz * dist * 0.22);
@@ -940,7 +964,7 @@ function frame(ts) {
   if (dt > 0.034) { slowT += dt; fastT = 0; } else { fastT += dt; slowT = Math.max(0, slowT - dt * 0.5); }
   if (slowT > 2) { slowT = 0; if (PR > 1) { PR = 1; renderer.setPixelRatio(PR); } else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); } else if (PR > 0.7) { PR = 0.7; renderer.setPixelRatio(PR); } }
 }
-window.__G = {get KID() { return KID; }, get PLAY() { return PLAY; }, MUSIC, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
+window.__G = {get KID() { return KID; }, get PLAY() { return PLAY; }, get FUN() { return FUN; }, MUSIC, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
 const unpause = () => { G.drawnPaused = false; };
 new MutationObserver(unpause).observe($('overlay'), {attributes: true});
 init().catch(e => { $('loadTxt').textContent = '加载出错了：' + e.message; console.error(e); });
