@@ -193,6 +193,17 @@ body.mob #bigMsg{font-size:64px;top:30%}
 .choice{border:3px solid #fff;box-shadow:0 6px 0 #e3d3ab,0 10px 20px rgba(0,0,0,.08)}
 #kidCard{background:linear-gradient(#fffef8,#fff3d8);box-shadow:inset 0 0 0 4px #fff,0 6px 0 #e6d3a8,0 14px 28px rgba(0,0,0,.18)}
 #loading{background:radial-gradient(ellipse at 50% 120%,#bfe59a,rgba(191,229,154,0) 60%),linear-gradient(#8fd0f5,#e9f6dc)}
+/* 屏幕边上的指路图标：可以直接点 */
+#foodArrow b{pointer-events:auto;cursor:pointer;touch-action:none}
+#foodArrow.quest{width:78px;height:78px;margin:-39px 0 0 -39px} #foodArrow.quest b{width:58px;height:58px;font-size:34px;animation:nudge 1.8s ease-in-out infinite;box-shadow:0 0 0 4px #ffd23f,0 5px 0 #dfa92a,0 9px 16px rgba(0,0,0,.24)}
+#foodArrow.quest i::after{border-left-color:#ffd23f}
+body.simple #foodArrow.quest{width:96px;height:96px;margin:-48px 0 0 -48px} body.simple #foodArrow.quest b{width:74px;height:74px;font-size:44px}
+#foodArrow b.go{animation:none;transform:scale(.88)}
+@keyframes nudge{50%{transform:scale(1.09)}}
+/* 任务要按哪个按钮，那个按钮就亮一圈 */
+.hint::after{content:'';position:absolute;inset:-13px;border-radius:50%;border:6px solid #ffd23f;animation:halo 1.8s ease-in-out infinite;pointer-events:none}
+@keyframes halo{0%,100%{opacity:.35;transform:scale(.94)}50%{opacity:1;transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){#foodArrow.quest b,.hint::after{animation:none}}
 </style></head><body>
 <div id="game"></div>
 <div id="fx"></div>
@@ -210,7 +221,7 @@ body.mob #bigMsg{font-size:64px;top:30%}
 <div id="danceBox"><div id="danceIcon">💃</div><div id="danceWord"></div><div id="danceNext"></div><div id="danceDots"></div></div>
 <button class="kbtn" id="danceBtn">💃<small>跳舞</small></button>
 <button class="kbtn" id="mathBtn">🔢<small>数一数</small></button>
-<button id="flyBtn">🪽<small>飞</small></button>
+<button id="flyBtn">🕊️<small>飞</small></button>
 <button id="homeBtn" style="display:none">🏠<small>装饰小窝</small></button>
 <div id="fade"></div>
 <button id="callBtn">🎵<small>叫一声</small></button>
