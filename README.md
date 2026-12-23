@@ -1,5 +1,7 @@
 # 🦕 恐龙游戏合集
 
+**游戏大厅**：所有游戏的入口 → `games.html`（在线：https://explorerq9-boop.github.io/dino-camp/games.html ，可以存成书签给孩子用）
+
 - **恐龙考察营**：挖化石、拼骨架、恐龙乐园 → `index.html`（在线玩：https://explorerq9-boop.github.io/dino-camp/ ）
 - **恐龙长大记 3D**：吃东西长大、一路进化 → `grow.html`（在线玩：https://explorerq9-boop.github.io/dino-camp/grow.html ）
 - **情绪小恐龙**：认识开心、难过、生气、害怕、惊讶、平静，学平静下来的小办法 → `emotions.html`（在线玩：https://explorerq9-boop.github.io/dino-camp/emotions.html ）
