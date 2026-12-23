@@ -730,7 +730,7 @@ let storageWarning='';
 try{
   const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')||{};
   for(const key of ['pts','digs']) if(Number.isSafeInteger(data[key])&&data[key]>=0) ST[key]=data[key];
-  if(Array.isArray(data.found)) ST.found=[...new Set(data.found.filter(id=>typeof id==='string'&&Object.hasOwn(SP,id)))];
+  if(Array.isArray(data.found)) ST.found=[...new Set(data.found.filter(id=>typeof id==='string'&&Object.prototype.hasOwnProperty.call(SP,id)))];
   if(Array.isArray(data.unlocked)) ST.unlocked=Object.keys(SITE_COST).filter(id=>id==='cre'||data.unlocked.includes(id));
   if(data.fed&&typeof data.fed==='object'&&!Array.isArray(data.fed)) ST.fed=data.fed;
   ST.intro=data.intro===true||ST.found.length>0;
@@ -1129,7 +1129,7 @@ function validTrip(pid,t){
   if(t.order) return indices(t.order)&&t.order.length===BONES&&indices(t.placed)&&t.placed.length<BONES;
   return Number.isInteger(t.taps)&&t.taps>=0&&t.taps<=COLUMNS*ROWS&&Array.isArray(t.cells)&&t.cells.length===COLUMNS*ROWS&&
     t.cells.every(c=>typeof c?.bone==='boolean'&&typeof c.open==='boolean'&&
-      (c.bonus===null||(!c.bone&&typeof c.bonus==='string'&&Object.hasOwn(BONUS,c.bonus))))&&
+      (c.bonus===null||(!c.bone&&typeof c.bonus==='string'&&Object.prototype.hasOwnProperty.call(BONUS,c.bonus))))&&
     t.cells.filter(c=>c.bone).length===BONES&&t.cells.some(c=>c.bone&&!c.open);
 }
 for(const [pid,t] of Object.entries(ST.trips)) if(!validTrip(pid,t)) delete ST.trips[pid];
