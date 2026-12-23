@@ -261,7 +261,7 @@ addEventListener('pointermove', e => { if (touches.has(e.pointerId)) touches.set
   const dx = e.clientX - ptr.x, dy = e.clientY - ptr.y; ptr.x = e.clientX; ptr.y = e.clientY;
   if (!ptr.drag && Math.hypot(ptr.x - ptr.sx, ptr.y - ptr.sy) > 8) ptr.drag = true;
   const sens = MOB ? 0.009 : 0.006; if (ptr.drag) { CAM.yaw -= dx * sens; CAM.pitch = Math.max(0.12, Math.min(0.95, CAM.pitch + dy * sens * 0.7)); CAM.manualT = G.t; } });
-const endPtr = e => { if (ptr.down && !ptr.drag && !ptr.pinch && !G.paused && !tapBubble() && !tapDino()) setTarget(); ptr.down = false; ptr.drag = false; };
+const endPtr = e => { if (ptr.down && !ptr.drag && !ptr.pinch && !G.paused && !tapBubble()) { const g = GUIDE && GUIDE.hit(ptr.x, ptr.y), d = tapDino(); if (g) walkTo(g.x, g.z); else if (!d) setTarget(); } ptr.down = false; ptr.drag = false; };
 addEventListener('pointerup', endPtr); addEventListener('pointercancel', () => { ptr.down = false; ptr.drag = false; });
 const tapBubble = () => { ndc.set(ptr.x / innerWidth * 2 - 1, -(ptr.y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera); return TOYS.tap(ray.ray); };
 function setTarget() { const p = groundPoint(ptr.x, ptr.y); if (p) walkTo(p.x, p.z); }
@@ -759,7 +759,7 @@ function newQuest(first) {
   if (Q.kind === 'visit' && !Q.target) Q.target = searchBiome(Q.biome);
   showQuest();
 }
-function searchBiome(b, max = 900) { for (let r = 40; r < max; r += 25) for (let a = 0; a < 6.28; a += 0.25) { const x = PL.x + Math.sin(a) * r, z = PL.z + Math.cos(a) * r; if (biomeAt(x, z) === b && H(x, z) > -0.1) return {x, z}; } return null; }
+function searchBiome(b, max = 900) { let edge = null; /* 离边界 6 米以上的地方优先：恐龙走到跟前就会停，得停在里面 */ for (let r = 40; r < max; r += 25) for (let a = 0; a < 6.28; a += 0.25) { const x = PL.x + Math.sin(a) * r, z = PL.z + Math.cos(a) * r; if (biomeAt(x, z) !== b || H(x, z) < -0.1) continue; if ([[6, 0], [-6, 0], [0, 6], [0, -6]].every(o => biomeAt(x + o[0], z + o[1]) === b)) return {x, z}; edge = edge || {x, z}; } return edge; }
 function questPic() { if (Q.pic) return Q.pic; if (Q.kind === 'eat') return FOOD[Q.type].icon; if (Q.kind === 'visit') return BIOMES[Q.biome].icon; return {eatany: '😋', combo: '😋', gold: '✨', nest: '🥚', book: '📖', call: '🎵', lost: '💗', collect: '💎', home: '🏠', fly: ICON.wing, prey: '🦖'}[Q.kind] || '🎯'; }
 function showQuest() { if (!Q) return;
   if (SV.simple) { $('questTxt').innerHTML = `<span class="qpic">${questPic()}</span>` + Array.from({length: Math.min(Q.need, 10)}, (_, i) => `<i class="qdot${i < Q.have ? ' on' : ''}"></i>`).join(''); return; }
@@ -989,7 +989,7 @@ function frame(ts) {
   if ((mapT += dt) > 0.2) { mapT = 0; drawMinimap(); WORLD.cull(PL.x, PL.z); }
   if ((saveT += dt) > 5) { saveT = 0; SV.px = PL.x; SV.pz = PL.z; save(); }
 }
-window.__G = {get TOYS() { return TOYS; }, get GUIDE() { return GUIDE; }, get GRASS() { return GRASS; }, questEvent, setQ: q => { Q = q; showQuest(); GUIDE.reset(); }, get KID() { return KID; }, get PLAY() { return PLAY; }, get FUN() { return FUN; }, MUSIC, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
+window.__G = {searchBiome, get TOYS() { return TOYS; }, get GUIDE() { return GUIDE; }, get GRASS() { return GRASS; }, questEvent, setQ: q => { Q = q; showQuest(); GUIDE.reset(); }, get KID() { return KID; }, get PLAY() { return PLAY; }, get FUN() { return FUN; }, MUSIC, makeDino, tip, tapDino, greet, ptr, applyMode, get HOME() { return HOME; }, startFly, endFly, goHome, SEASON, get FLAKES() { return FLAKES; }, get LIFE() { return LIFE; }, get ENV() { return ENV; }, callOut, discover, showBook, G, PL, SV, FOOD, NEED, STAGES, evolveTo, H, renderer, scene, CAM, keys, get WORLD() { return WORLD; }, get Q() { return Q; }, biomeAt, spawnPrey, newQuest, camera};
 const unpause = () => { G.drawnPaused = false; };
 new MutationObserver(unpause).observe($('overlay'), {attributes: true});
 init().catch(e => { $('loadTxt').textContent = '加载出错了：' + e.message; console.error(e); });

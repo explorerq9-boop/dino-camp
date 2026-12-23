@@ -91,6 +91,14 @@ export function createGuide(C) {
     const d = tg ? dist(tg) : 0; ptr.visible = !!(tg && show && quest && tg.up && d < 95 && !(q.kind === 'visit'));
     if (ptr.visible) { const k = Math.max(0.8, Math.min(3.2, d * 0.055 + PL.len * 0.12)); ptr.scale.setScalar(k); ptr.position.set(tg.x, tg.y + tg.up + 0.25 * k + Math.abs(Math.sin(G.t * 2.6)) * 0.4 * k, tg.z); ptr.rotation.y = G.t * 1.2; }
   };
+  // 手指点在目标（或它头顶的箭头）附近：返回目标，恐龙就往那儿走
+  U.hit = (px, py) => {
+    if (!goal || dist(goal) < 5) return null;
+    const scr = y => { v.set(goal.x, y, goal.z).project(camera); return v.z > 1 ? null : [(v.x * 0.5 + 0.5) * innerWidth, (-v.y * 0.5 + 0.5) * innerHeight]; };
+    const a = scr(goal.y), b = ptr.visible ? scr(ptr.position.y + ptr.scale.y * 0.5) : a; if (!a || !b) return null;
+    const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(px - a[0] - dx * t, py - a[1] - dy * t) < 46 ? goal : null;
+  };
   U.goal = () => goal; U.reset = () => { tT = 0; };
   return U;
 }
