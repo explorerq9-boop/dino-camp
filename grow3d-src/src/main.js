@@ -87,6 +87,8 @@ fitCam(); addEventListener('resize', fitCam); addEventListener('orientationchang
 
 /* ---------- 资源 ---------- */
 const loader = new GLTFLoader();
+// 离线版（素材都在网页里）：贴图用普通图片的方式读，有些网页环境不让用 fetch 读
+if (window.ASSETS) loader.register(parser => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager); return {name: 'plain-image'}; });
 async function loadGLB(path) {
   const A = window.ASSETS;
   if (A && A[path]) { const bin = atob(A[path]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return loader.parseAsync(u.buffer, ''); }
