@@ -64,7 +64,7 @@ const COL = {fern: C('#67aa47'), fern2: C('#4a9140'), flower: C('#92c64f'), flow
   mesa: C('#df9466'), mesa2: C('#cc7650'), bank: C('#f6efda'), bed: C('#2a9fae'), grass: C('#77bd52'), meadow: C('#a6d25e'), moss: C('#94c447'), dry: C('#d6c870')};
 const FLOWERCOLS = ['#ff4d6d', '#ffd23f', '#b06cff', '#ff8c42', '#ffffff', '#ff5fc8'].map(C);
 const _a = new THREE.Color(), _b = new THREE.Color(), _p = new THREE.Color(), _m = new THREE.Color();
-function groundColor(x, z, h, out) {
+export function groundColor(x, z, h, out) {
   const n = fbm(x * 0.09, z * 0.09), n2 = fbm(x * 0.022 + 40, z * 0.022 - 17), A = bioA(x, z), B = bioB(x, z);
   const fa = sstep(0.47, 0.53, A), fb = sstep(0.47, 0.53, B);
   _a.copy(COL.fern).lerp(COL.fern2, n).lerp(COL.moss, sstep(0.55, 0.75, n2) * 0.7);
@@ -79,12 +79,24 @@ function groundColor(x, z, h, out) {
 }
 
 /* ---------- 共用材质 ---------- */
+// 地面的“手绘”效果：小斑驳、慢慢飘过的云影、大块的冷暖色。小草也用同一个函数，颜色和地面连成一片
+export const GROUND_FN = `
+float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn2(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.0-2.0*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
+vec3 paintGround(vec3 c, vec3 p, float t){
+  vec2 wp=mod(p.xz,1000.0); c*=0.9+0.14*vn2(wp*0.35)+0.04*hh(floor(wp*6.0));
+  vec2 cq=mod(p.xz,2000.0)*0.012+vec2(t*0.018,t*0.01); float cl=vn2(cq)*0.65+vn2(cq*2.3)*0.35; c*=1.0-0.16*smoothstep(0.55,0.72,cl);
+  float gr=smoothstep(0.03,0.15,c.g-max(c.r,c.b)); float bg=vn2(wp*0.03)*0.6+vn2(wp*0.085+3.1)*0.4; float bd=smoothstep(0.4,0.47,bg)+smoothstep(0.58,0.65,bg);
+  vec3 tn=bd<1.0?mix(vec3(0.84,0.96,1.0),vec3(1.0),bd):mix(vec3(1.0),vec3(1.12,1.08,0.8),bd-1.0); return c*mix(vec3(1.0),tn,gr+(1.0-gr)*0.3); }`;
 const groundMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.95});
 groundMat.onBeforeCompile = sh => {
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
   sh.uniforms.uT = WIND; sh.uniforms.uSeason = SEASON;
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uT; uniform vec3 uSeason;\nfloat hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat vn2(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.0-2.0*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}')
-    .replace('#include <color_fragment>', '#include <color_fragment>\n{ vec2 wp=mod(vWP.xz,1000.0); vec2 q=wp*0.35; vec2 i=floor(q), f=fract(q); f=f*f*(3.0-2.0*f); float n=mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); float g=hh(floor(wp*6.0)); diffuseColor.rgb*=0.9+0.14*n+0.04*g;   vec2 cq=mod(vWP.xz,2000.0)*0.012+vec2(uT*0.018,uT*0.01); float cl=vn2(cq)*0.65+vn2(cq*2.3)*0.35; diffuseColor.rgb*=1.0-0.16*smoothstep(0.55,0.72,cl);   float wl=vWP.y-(-0.35); float wet=1.0-smoothstep(0.0,0.35,wl); diffuseColor.rgb*=1.0-0.18*wet*step(-0.05,wl);   float fo=smoothstep(0.07,0.0,abs(wl-0.02-0.03*sin(uT*0.9+vWP.x*0.15+vWP.z*0.1))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0),fo*0.7);   float gr=smoothstep(0.03,0.15,diffuseColor.g-max(diffuseColor.r,diffuseColor.b)); float bg=vn2(wp*0.03)*0.6+vn2(wp*0.085+3.1)*0.4; float bd=smoothstep(0.4,0.47,bg)+smoothstep(0.58,0.65,bg); vec3 tn=bd<1.0?mix(vec3(0.84,0.96,1.0),vec3(1.0),bd):mix(vec3(1.0),vec3(1.12,1.08,0.8),bd-1.0); diffuseColor.rgb*=mix(vec3(1.0),tn,gr+(1.0-gr)*0.3); }' + GROUND_GLSL);
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; uniform float uT; uniform vec3 uSeason;' + GROUND_FN)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+{ diffuseColor.rgb = paintGround(diffuseColor.rgb, vWP, uT);
+  float wl=vWP.y-(-0.35); float wet=1.0-smoothstep(0.0,0.35,wl); diffuseColor.rgb*=1.0-0.18*wet*step(-0.05,wl);
+  float fo=smoothstep(0.07,0.0,abs(wl-0.02-0.03*sin(uT*0.9+vWP.x*0.15+vWP.z*0.1))); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.0),fo*0.7); }` + GROUND_GLSL);
 };
 const mesaMat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.9, flatShading: true});
 mesaMat.onBeforeCompile = sh => { sh.uniforms.uSeason = SEASON;
@@ -97,12 +109,28 @@ export const NEAR = {value: 2.5};
 export const FOCUS = {value: new THREE.Vector3(0, -999, 0)}, FOCUSR = {value: 1.5};
 // 风：让草、花、树叶轻轻摆动；离镜头太近的叶子隐藏，不挡视线
 // hgt：植物有多高 → 根部暗一点、顶上亮一点（像卡通游戏里的草和树）
-export function addSway(mat, amp, hgt = 1) {
-  mat.onBeforeCompile = sh => { sh.uniforms.uWind = WIND; sh.uniforms.uNear = NEAR; sh.uniforms.uHg = {value: hgt}; sh.uniforms.uFocus = FOCUS; sh.uniforms.uFocusR = FOCUSR;
-    sh.uniforms.uSeason = SEASON;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSWP; varying float vHg; uniform float uNear; uniform vec3 uSeason; uniform float uHg; uniform vec3 uFocus; uniform float uFocusR;').replace('#include <color_fragment>', '#include <color_fragment>\n' + PLANT_GLSL + '\n diffuseColor.rgb *= mix(0.8, 1.08, smoothstep(0.0, uHg, vHg));')
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (distance(vSWP, cameraPosition) < uNear) discard;\n { vec3 dv = uFocus - cameraPosition; float L = length(dv); vec3 dn = dv / max(L, 0.001); vec3 rel = vSWP - cameraPosition; float t = dot(rel, dn);\n   if (t > 0.0 && t < L - uFocusR * 0.15) { float k = length(rel - dn * t) / (uFocusR * (0.3 + 0.8 * t / L)); if (k < 1.0 - 0.3 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; } }');
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind; varying vec3 vSWP; varying float vHg;')
+// duck=true（花草、灌木、石头）：挡在镜头和恐龙之间时，整株缩到地里去，恐龙走开又长出来；大树太大，用“挖洞”的办法
+// leaf=true（带贴图的叶子）：当成从上面被太阳照着，背面不会变成黑的
+const CUT_GLSL = `
+ if (distance(vSWP, cameraPosition) < uNear) discard;
+ { vec3 dv = uFocus - cameraPosition; float L = length(dv); vec3 dn = dv / max(L, 0.001); vec3 rel = vSWP - cameraPosition; float t = dot(rel, dn);
+   if (t > 0.0 && t < L - uFocusR * 0.15) { float k = length(rel - dn * t) / (uFocusR * (0.3 + 0.8 * t / L)); if (k < 1.0 - 0.06 * fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453)) discard; } }`;
+const DUCK_GLSL = `
+ #ifdef USE_INSTANCING
+ { vec3 bw = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz; float sc = length(instanceMatrix[0].xyz), top = bw.y + uHg * sc;
+   vec2 dv = uFocus.xz - cameraPosition.xz; float L = max(length(dv), 0.001); vec2 dn = dv / L, rel = bw.xz - cameraPosition.xz; float t = dot(rel, dn), u = clamp(t / L, 0.0, 1.0);
+   float r = length(rel - dn * t), w = uFocusR * (0.35 + 0.55 * u) + uHg * sc * 0.4, line = mix(cameraPosition.y, uFocus.y, u) - uFocusR * 0.55;
+   float hide = (1.0 - smoothstep(w * 0.8, w * 1.3, r)) * step(0.0, t) * (1.0 - smoothstep(L - uFocusR * 0.35, L + uFocusR * 0.25, t)) * smoothstep(-0.35, 0.25, top - line);
+   hide = max(hide, 1.0 - smoothstep(uNear * 0.55, uNear * 0.95, distance(bw, cameraPosition)));
+   transformed *= 1.0 - hide; }
+ #endif`;
+export function addSway(mat, amp, hgt = 1, duck = false, leaf = false) {
+  mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, {uWind: WIND, uNear: NEAR, uHg: {value: hgt}, uFocus: FOCUS, uFocusR: FOCUSR, uSeason: SEASON});
+    const F = '\nvarying vec3 vSWP; varying float vHg; uniform float uNear; uniform vec3 uSeason; uniform float uHg; uniform vec3 uFocus; uniform float uFocusR;';
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + F).replace('#include <color_fragment>', '#include <color_fragment>\n' + PLANT_GLSL + '\n diffuseColor.rgb *= mix(0.8, 1.08, smoothstep(0.0, uHg, vHg));');
+    if (!duck) sh.fragmentShader = sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + CUT_GLSL);
+    if (leaf) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(mix(normal * faceDirection, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.72)); nonPerturbedNormal = normal;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind;' + F.replace(/\n/, ''))
       .replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wp = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
@@ -116,8 +144,8 @@ export function addSway(mat, amp, hgt = 1) {
       #endif
         float ph = uWind * 1.7 + ip.x * 0.31 + ip.z * 0.27; float hgt = max(position.y, 0.0); vHg = hgt;
         transformed.x += (sin(ph) * 0.7 + sin(ph * 2.3) * 0.3) * hgt * ${amp.toFixed(4)};
-        transformed.z += cos(ph * 0.8) * 0.5 * hgt * ${amp.toFixed(4)}; }`); };
-  mat.customProgramCacheKey = () => 'sway' + amp;
+        transformed.z += cos(ph * 0.8) * 0.5 * hgt * ${amp.toFixed(4)}; }` + (duck ? DUCK_GLSL : '')); };
+  mat.customProgramCacheKey = () => 'sway' + amp + (duck ? 'd' : '') + (leaf ? 'l' : '');
 }
 
 // 植物模型 → 可以一次画很多棵的“模板”
@@ -133,7 +161,7 @@ export function makeKind(gltfScene, targetH, opt = {}) {
       if (opt.bright && n.color) n.color.multiplyScalar(opt.bright);
       if (opt.saturate && n.color) { const hsl = {}; n.color.getHSL(hsl); n.color.setHSL(hsl.h, Math.min(1, hsl.s * opt.saturate), Math.min(0.8, hsl.l * (opt.bright || 1))); }
       if (n.color && !opt.raw) stylize(n.color);
-      n.roughness = 0.9; n.metalness = 0; addSway(n, opt.sway || 0, targetH * (opt.tall ? 0.75 : 0.9)); return n; });
+      n.roughness = 0.9; n.metalness = 0; addSway(n, opt.sway || 0, targetH * (opt.tall ? 0.75 : 0.9), !opt.tall, !!n.map); return n; });
     parts.push({g, mats});
   });
   return {parts, opt, h: targetH};
@@ -156,7 +184,7 @@ export function createWorld(scene, {mobile = false} = {}) {
   const SEG = mobile ? 26 : 36, TER_RING = 2, FLORA_RING = 2, QF = mobile ? 0.35 : 0.6;
   const stem = new THREE.CylinderGeometry(0.02, 0.025, 0.36, 4).translate(0, 0.18, 0);
   const head = new THREE.IcosahedronGeometry(0.11, 0).scale(1, 0.6, 1).translate(0, 0.38, 0);
-  const stemM = new THREE.MeshStandardMaterial({color: '#4f9a3a', roughness: 0.9}), headM = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.5, flatShading: true}); addSway(stemM, 0.18, 0.4); addSway(headM, 0.18, 0.4);
+  const stemM = new THREE.MeshStandardMaterial({color: '#4f9a3a', roughness: 0.9}), headM = new THREE.MeshStandardMaterial({color: '#ffffff', roughness: 0.5, flatShading: true}); addSway(stemM, 0.18, 0.4, true); addSway(headM, 0.18, 0.4, true);
   const bands = ['#e9a15f', '#d36b3c', '#f1c48a', '#b9512f', '#e48450', '#f6dcae', '#c45a33'].map(C);
 
   W.addKind = (kind, biomes, perChunk, margin, solidR) => W.kinds.push({kind, biomes, n: perChunk, margin, solidR});
@@ -237,7 +265,12 @@ export function createWorld(scene, {mobile = false} = {}) {
   W.cull = (px, pz) => { for (const ch of W.chunks.values()) { if (!ch.flora) continue; for (const m of ch.flora.children) { if (!m.userData.far) continue; const s = m.boundingSphere; if (!s) continue; const dx = s.center.x - px, dz = s.center.z - pz, f = m.userData.far + s.radius * 0.5; m.visible = dx * dx + dz * dz < f * f; } } };
   W.solidsNear = (x, z) => { const ci = chunkOf(x), cj = chunkOf(z), out = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const ch = W.chunks.get((ci + a) + ',' + (cj + b)); if (ch) for (const s of ch.solids) out.push(s); else for (const M of mesasOfChunk(ci + a, cj + b)) out.push({x: M.x, z: M.z, r: M.r * 1.15 + 0.5, big: true}); } return out; };
   // 小窝附近不长树和草（让出一块空地）
-  W.setClear = list => { W.clear = list; for (const ch of W.chunks.values()) if (ch.flora) { const x0 = ch.ci * CH, z0 = ch.cj * CH; if (list.some(c => c.x + c.r > x0 && c.x - c.r < x0 + CH && c.z + c.r > z0 && c.z - c.r < z0 + CH)) dropFlora(ch); } };
+  // 小玩具占的地方：把长在上面的花草收掉（已经长出来的也收掉，不用整块重新种）
+  W.addSpots = spots => { for (const c of spots) W.clear.push(Object.assign(c, {toy: 1}));
+    for (const ch of W.chunks.values()) { if (!ch.flora) continue; const x0 = ch.ci * CH, z0 = ch.cj * CH, near = spots.filter(c => c.x + c.r > x0 && c.x - c.r < x0 + CH && c.z + c.r > z0 && c.z - c.r < z0 + CH); if (!near.length) continue;
+      for (const im of ch.flora.children) { if (!im.isInstancedMesh) continue; const A = im.instanceMatrix.array; let hit = false; for (let o = 0; o < A.length; o += 16) if (near.some(c => (c.x - A[o + 12]) ** 2 + (c.z - A[o + 14]) ** 2 < c.r * c.r)) { A.fill(0, o, o + 12); hit = true; } if (hit) im.instanceMatrix.needsUpdate = true; } } };
+  W.dropSpots = spots => { W.clear = W.clear.filter(c => !spots.includes(c)); };
+  W.setClear = list => { list = list.concat(W.clear.filter(c => c.toy)); W.clear = list; for (const ch of W.chunks.values()) if (ch.flora) { const x0 = ch.ci * CH, z0 = ch.cj * CH; if (list.some(c => c.x + c.r > x0 && c.x - c.r < x0 + CH && c.z + c.r > z0 && c.z - c.r < z0 + CH)) dropFlora(ch); } };
   W.stats = () => ({chunks: W.chunks.size, flora: [...W.chunks.values()].filter(c => c.flora).length});
   return W;
 }

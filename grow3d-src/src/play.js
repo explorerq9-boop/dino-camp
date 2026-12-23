@@ -150,6 +150,8 @@ export function createPlay(C) {
     if (inWater) { ball.vx += gx * 4 * h; ball.vz += gz * 4 * h; } // 水里：慢慢漂回岸边（往高的地方漂）
     else if (onGround) { ball.vx -= gx * 14 * h; ball.vz -= gz * 14 * h; } // 地上：顺着坡往下滚
     const fr = inWater ? 1.4 : onGround ? 0.75 : 0.12; ball.vx *= Math.exp(-fr * h); ball.vz *= Math.exp(-fr * h);
+    // 简单模式：滚着的球会慢慢拐向球门
+    if (SV.simple && goal.on && goal.cool <= 0) { const sp = Math.hypot(ball.vx, ball.vz), gx = goal.x - ball.x, gz = goal.z - ball.z, gl = Math.hypot(gx, gz) || 1; if (sp > 0.6 && gl < 40) { const k = Math.min(1, h * 2.2); ball.vx += (gx / gl * sp - ball.vx) * k; ball.vz += (gz / gl * sp - ball.vz) * k; } }
     ball.x += ball.vx * h; ball.z += ball.vz * h;
     if (inWater) { const ty = WATER_Y + ball.r * 0.45 + Math.sin(G.t * 1.6) * 0.04; ball.vy = 0; ball.y += (ty - ball.y) * Math.min(1, h * 5); }
     else { ball.vy -= 22 * h; ball.y += ball.vy * h; const fy = gH + ball.r; if (ball.y < fy) { ball.y = fy; ball.vy = ball.vy < -4 ? -ball.vy * 0.45 : 0; } }
@@ -192,7 +194,10 @@ export function createPlay(C) {
     if (d >= min || ball.y - ball.r > H(PL.x, PL.z) + (PL.jy || 0) + L * 0.5 || ball.y + ball.r < H(PL.x, PL.z) + (PL.jy || 0)) return;
     const nx = d > 1e-4 ? dx / d : fx, nz = d > 1e-4 ? dz / d : fz; ball.x = cx + nx * min; ball.z = cz + nz * min;
     const rel = (PL.vx - ball.vx) * nx + (PL.vz - ball.vz) * nz; if (rel <= 0) return;
-    const k = PL.dashT > 0 ? 2.3 : 1.55, j = rel * k; ball.vx += nx * j; ball.vz += nz * j;
+    const k = PL.dashT > 0 ? 2.3 : 1.55; let j = rel * k;
+    // 简单模式：不管从哪边碰到球，球都会往球门那边滚
+    if (SV.simple && goal.on && goal.cool <= 0) { const gx = goal.x - ball.x, gz = goal.z - ball.z, gl = Math.hypot(gx, gz) || 1, w = (nx * gx + nz * gz) / gl > -0.35 ? 0.85 : 0.5; let ux = nx * (1 - w) + gx / gl * w, uz = nz * (1 - w) + gz / gl * w; const ul = Math.hypot(ux, uz) || 1; j = Math.max(6, j); ball.vx = ux / ul * j; ball.vz = uz / ul * j; }
+    else { ball.vx += nx * j; ball.vz += nz * j; }
     if (j > 7) { ball.vy = Math.min(9, j * 0.35); if (!ball.kickT) { ball.kickT = 0.4; C.burstAt(ball.x, ball.y - ball.r * 0.5, ball.z, '#fff6d0', 6, 0.8); C.tone([392, 523], 0.04, 0.04); } }
   }
   P.ball = ball; P.goal = goal;
