@@ -6,10 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>恐龙考察营</title>
 <style>
-:root{--ink:#3b4636; --soft:#77816f; --card:#fffdf7; --green:#6fa45f; --green2:#8cc07b; --sand:#efe3c8; --shadow:0 5px 0 rgba(60,50,30,.10), 0 10px 24px rgba(60,50,30,.08);}
+:root{--ink:#3b4636; --soft:#596850; --card:#fffdf7; --green:#46783b; --green2:#8cc07b; --sand:#efe3c8; --shadow:0 5px 0 rgba(60,50,30,.10), 0 10px 24px rgba(60,50,30,.08);}
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none;}
 html,body{margin:0; height:100%; overflow:hidden; background:#eef2e4; color:var(--ink); font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif; touch-action:manipulation;}
 button{font-family:inherit; color:inherit; border:none; cursor:pointer; touch-action:manipulation;}
+:focus-visible{outline:3px solid #23597b;outline-offset:3px}
+[hidden]{display:none!important}
 #hud{position:fixed; top:0; left:0; right:0; height:64px; display:flex; align-items:center; justify-content:space-between; padding:0 14px; z-index:20; pointer-events:none;}
 #hud > *{pointer-events:auto;}
 .chip{background:rgba(255,253,247,.92); border-radius:30px; padding:8px 16px; font-size:20px; font-weight:700; box-shadow:var(--shadow); display:flex; align-items:center; gap:6px;}
@@ -36,6 +38,34 @@ h2{font-size:28px; margin:4px 0 6px;}
 /* park */
 #parkCv{position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block;}
 #park{overflow:hidden;}
+/* 欢迎页直接使用乐园的天空、植物和恐龙 */
+#welcome{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(74px,13vh,155px) 8px max(5vh,env(safe-area-inset-bottom));text-align:center}
+#welcome h1{font-size:clamp(40px,min(11.5vw,10vh),88px);line-height:1.2;margin:0;color:#224f3e;font-weight:1000;letter-spacing:.035em;-webkit-text-stroke:.11em #fffbed;paint-order:stroke fill;text-shadow:0 .09em .09em #46583342}
+#welcome p{margin:clamp(8px,2vh,22px) 0 0;font-size:clamp(16px,3.1vw,24px);font-weight:bold;color:#203f31;text-shadow:0 1px 4px #fff,0 0 8px #fff}
+#welcome .btn{font-size:clamp(17px,4vw,23px);padding:14px clamp(18px,4vw,38px);box-shadow:0 5px 0 #305d33,0 9px 16px #33532440}
+#welcome .light{box-shadow:0 5px 0 #d7caaa,0 9px 16px #33532440}
+#park.welcoming :is(.parkArrow,#emptyPark){display:none!important}
+#modal.center{align-items:center}
+#modal.center #sheet{width:min(94%,540px);border-radius:26px}
+.gamesTitle,.gameLink{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gamesTitle{margin:0 0 8px}
+.gamesTitle button{background:#eee9d9;border-radius:22px;min-height:44px;padding:0 16px;font-weight:bold;font-size:16px}
+.gameLink{padding:12px 4px;color:var(--ink);text-decoration:none;font-size:19px;border-top:1px solid #e7e4d6}
+.gameLink:hover,.gameLink:active{background:#f0f4e7}
+.gameLink .pic{width:20%;max-width:84px;flex-shrink:0}
+.gameLink canvas{display:block}
+.gameLink span:nth-child(2){flex:1}
+.gameLink small{display:block;color:var(--soft);margin-top:2px;font-size:15px}
+.gameLink::after{content:"";border:solid #4b783b;border-width:0 3px 3px 0;padding:4px;transform:rotate(-45deg);margin-right:6px}
+@media(max-height:510px){
+  #welcome{padding:12px 6px 14px}
+  #welcome h1{font-size:clamp(28px,6vw,38px)}
+  #welcome p{font-size:16px;margin-top:4px}
+  #welcome .btn{font-size:17px;padding:10px 22px}
+  body:has(.welcoming) #ptsChip{visibility:hidden}
+  body:has(.welcoming) #hudRight{flex-direction:column;position:absolute;right:10px;top:10px}
+}
+@media(max-height:390px){#welcome p{display:none}}
 .parkArrow{position:absolute; top:50%; transform:translateY(-50%); width:54px; height:54px; border-radius:50%; background:rgba(255,253,247,.75); font-size:26px; box-shadow:var(--shadow); z-index:3;}
 #emptyPark{position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); background:rgba(255,253,247,.94); border-radius:26px; padding:20px 26px; text-align:center; box-shadow:var(--shadow); display:none; max-width:86vw;}
 #emptyPark p{font-size:20px; margin:0 0 14px; line-height:1.6;}
@@ -52,7 +82,9 @@ h2{font-size:28px; margin:4px 0 6px;}
 /* dig */
 #digTop{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;}
 .stat{background:var(--card); border-radius:18px; padding:8px 14px; font-size:19px; font-weight:700; box-shadow:var(--shadow);}
-#grid{display:grid; gap:5px; margin:0 auto; padding:10px; border-radius:22px; background:#6b5a44; box-shadow:inset 0 3px 10px rgba(0,0,0,.3), var(--shadow); touch-action:manipulation;}
+#grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:clamp(3px,1vw,5px);width:min(100%,max(360px,calc(150vh - 440px)));margin:0 auto;padding:clamp(6px,1.6vw,10px);border-radius:18px;background:#6b5a44;box-shadow:inset 0 3px 10px rgba(0,0,0,.3), var(--shadow);touch-action:manipulation;}
+.cell{min-width:0;min-height:0;width:100%;line-height:1}
+.resume{color:#315e32;font-weight:bold;display:block;padding-top:6px}
 .cell{aspect-ratio:1; border-radius:9px; position:relative; padding:0; font-size:clamp(18px,3.4vw,30px); font-weight:800; display:flex; align-items:center; justify-content:center; box-shadow:inset 0 -4px 0 rgba(0,0,0,.14), inset 0 3px 0 rgba(255,255,255,.25); transition:background .3s;}
 .cell.open{box-shadow:inset 0 3px 8px rgba(0,0,0,.35); cursor:default;}
 .cell svg{width:82%; height:82%; animation:pop .5s ease;}
@@ -61,8 +93,13 @@ h2{font-size:28px; margin:4px 0 6px;}
 .hint{background:#fff7e2; border-radius:16px; padding:10px 14px; font-size:17px; line-height:1.6; margin:10px 0; box-shadow:var(--shadow);}
 /* build */
 #buildCv{display:block; margin:0 auto; touch-action:none; border-radius:24px; box-shadow:var(--shadow);}
-#build .pagepad{position:relative;}
-#buildInfo{display:none; position:absolute; left:50%; transform:translateX(-50%); bottom:24px; width:min(720px,92%); animation:fade .6s ease; max-width:720px; background:var(--card); border-radius:24px; padding:16px 20px; box-shadow:var(--shadow); text-align:center;}
+#build .pagepad{position:relative;height:100%;display:flex;flex-direction:column;padding:72px 12px 12px}
+#buildCv{flex:1;min-height:150px;width:100%;min-width:0}
+#buildTip{font-size:clamp(14px,2.4vw,19px);padding:8px 10px}
+#build .row:first-child{flex-wrap:nowrap;gap:6px}
+#digTop .btn,#buildBack{font-size:18px;white-space:nowrap;padding:11px 20px}
+#buildInfo{display:none; margin:12px auto 0; width:100%; animation:fade .6s ease; max-width:720px; background:var(--card); border-radius:24px; padding:16px 20px; box-shadow:var(--shadow); text-align:center;}
+#build.finished #buildCv{touch-action:pan-y}
 #buildInfo h3{font-size:30px; margin:2px 0;}
 .tags{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin:8px 0;}
 .tag{background:#f2eddf; border-radius:14px; padding:6px 12px; font-size:16px;}
@@ -104,6 +141,44 @@ ul.facts{padding-left:22px; font-size:18px; line-height:1.75; margin:8px 0 14px;
 #toast{position:fixed; left:50%; top:76px; transform:translateX(-50%); background:rgba(255,253,247,.97); border-radius:20px; padding:10px 20px; font-size:19px; font-weight:700; box-shadow:var(--shadow); z-index:40; opacity:0; transition:opacity .5s; pointer-events:none; text-align:center; max-width:90vw;}
 #toast.show{opacity:1;}
 @media (max-width:560px){ .opts{gap:8px;} .opt b{font-size:15px;} .food{width:92px;} h2{font-size:24px;} }
+@media (max-width:560px),(max-height:540px){
+  #dig .pagepad,#build .pagepad{padding:66px 8px 10px}
+  #digTop{flex-wrap:nowrap;gap:4px}
+  #digTop .row{gap:6px;flex-wrap:nowrap}
+  #digTop .stat{font-size:16px;padding:8px 9px;white-space:nowrap}
+  #digTop .btn,#buildBack{font-size:16px;padding:11px 13px}
+  .hint{font-size:16px;padding:8px 10px;line-height:1.5}
+  #buildInfo{padding:10px}
+  #buildInfo h3{font-size:23px}
+  #buildInfo .fact{font-size:16px}
+  #buildInfo .btn{font-size:17px;padding:12px}
+  #buildInfo .tag{font-size:14px}
+  #build.finished #buildCv{flex:none;height:clamp(165px,36vh,320px)}
+  #build.finished .pagepad{height:auto}
+  .dex{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .opts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .opt{padding:3px;min-width:0}
+  #hud{padding:0 8px;height:58px}
+  .iconbtn{width:44px;height:44px;font-size:21px}
+  #toast{font-size:16px;width:max-content;top:60px}
+}
+@media (max-height:540px) and (min-width:540px){
+  #dig .pagepad{display:grid;grid-template-columns:minmax(166px,1fr) minmax(320px,1.65fr);gap:8px 14px;align-items:start}
+  #digTop{flex-wrap:wrap;margin:0}
+  #grid{grid-column:2;grid-row:1/4;width:min(100%,max(310px,calc(150vh - 120px)))}
+  #digHint{margin:0;font-size:14px}
+  #dig .row:last-child{margin-top:0!important}
+  #toBuild{font-size:17px;padding:10px 20px}
+  #build.finished .pagepad{display:grid;grid-template-columns:2fr 3fr;align-items:center;column-gap:10px}
+  #build.finished .pagepad>.row{grid-column:1/-1}
+  #build.finished #buildInfo{margin:0}
+  #build.finished #buildCv{height:clamp(160px,55vh,300px)}
+  #build.finished .tag{padding:3px 6px;font-size:13px}
+  #buildInfo .fact{margin:6px 0 9px;line-height:1.4;font-size:15px}
+  #buildInfo .btn{font-size:15px;padding:10px}
+  #buildInfo .tags{gap:4px;margin:4px 0}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -116,15 +191,19 @@ ul.facts{padding-left:22px; font-size:18px; line-height:1.75; margin:8px 0 14px;
 <!-- 乐园 -->
 <section class="screen" id="park">
   <canvas id="parkCv"></canvas>
-  <button class="parkArrow" id="panL" style="left:10px">◀</button>
-  <button class="parkArrow" id="panR" style="right:10px">▶</button>
+  <div id="welcome" hidden>
+    <div><h1>恐龙考察营</h1><p>挖化石，拼骨架，带恐龙回乐园！</p></div>
+    <div class="row"><button class="btn" id="goBtn">去挖化石</button><button class="btn light" id="moreGames">更多游戏</button></div>
+  </div>
+  <button class="parkArrow" id="panL" style="left:10px" aria-label="向左看">◀</button>
+  <button class="parkArrow" id="panR" style="right:10px" aria-label="向右看">▶</button>
   <div id="emptyPark"><p>🏞️ 恐龙乐园还空着呢。<br>去<b>考察</b>挖化石，把恐龙请回来吧！</p><button class="btn" data-tab="sites">去考察 ⛏️</button></div>
 </section>
 
 <!-- 考察地 -->
 <section class="screen" id="sites"><div class="pagepad">
   <h2>⛏️ 选择考察地</h2>
-  <p class="sub">不同的岩层来自不同的年代。越深、越古老的岩层，要用研究点解锁。<br>喂恐龙、答题、挖到宝贝，都能得到研究点 🔬</p>
+  <p class="sub">点一片岩层，去找化石！挖到宝贝、喂恐龙或答题，都能获得研究点，解锁新的考察地。</p>
   <div class="sites" id="siteList"></div>
 </div></section>
 
@@ -140,7 +219,7 @@ ul.facts{padding-left:22px; font-size:18px; line-height:1.75; margin:8px 0 14px;
 </div></section>
 
 <!-- 拼骨架 -->
-<section class="screen full" id="build"><div class="pagepad" style="max-width:1040px; padding-top:72px">
+<section class="screen full" id="build"><div class="pagepad" style="max-width:1024px">
   <div class="row" style="justify-content:space-between; margin-bottom:8px"><button class="btn light" id="buildBack">◀ 返回</button><div class="stat" id="buildTip">把骨头拖到虚线框里对应的位置</div></div>
   <canvas id="buildCv"></canvas>
   <div id="buildInfo"></div>
@@ -164,10 +243,11 @@ ul.facts{padding-left:22px; font-size:18px; line-height:1.75; margin:8px 0 14px;
   <button class="navb" data-tab="sites"><span class="e">⛏️</span>考察</button>
   <button class="navb" data-tab="dex"><span class="e">📖</span>图鉴</button>
   <button class="navb" data-tab="quiz"><span class="e">❓</span>问答</button>
+  <button class="navb" id="gamesBtn"><span class="e">🎮</span>更多</button>
 </nav>
 
-<div id="modal"><div id="sheet"></div></div>
-<div id="toast"></div>
+<div id="modal"><div id="sheet" role="dialog" aria-modal="true" aria-label="恐龙考察营"></div></div>
+<div id="toast" role="status"></div>
 
 <script>
 if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};}
@@ -642,11 +722,28 @@ function fitDraw(ctx,sp,cw,ch,o={},pad=8){
 <script>
 /* =================== 存档 =================== */
 const SAVE_KEY='dinocamp_v1';
-const ST=Object.assign({pts:0, found:[], unlocked:['cre'], fed:{}, sound:false, intro:false, digs:0}, JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'));
-function save(){localStorage.setItem(SAVE_KEY,JSON.stringify(ST));}
 const $=id=>document.getElementById(id);
 const SITE_COST={cre:0, jur:30, tri:60};
 const SITE_ORDER={cre:['trex','tri','raptor','anky','para','spino','sino','ptero'], jur:['steg','brach','allo','mamen','guan'], tri:['plateo','coelo','eorap']};
+const ST={pts:0, found:[], unlocked:['cre'], fed:{}, sound:false, intro:false, digs:0, trips:{}};
+let storageWarning='';
+try{
+  const data=JSON.parse(localStorage.getItem(SAVE_KEY)||'{}')||{};
+  for(const key of ['pts','digs']) if(Number.isSafeInteger(data[key])&&data[key]>=0) ST[key]=data[key];
+  if(Array.isArray(data.found)) ST.found=[...new Set(data.found.filter(id=>typeof id==='string'&&Object.hasOwn(SP,id)))];
+  if(Array.isArray(data.unlocked)) ST.unlocked=Object.keys(SITE_COST).filter(id=>id==='cre'||data.unlocked.includes(id));
+  if(data.fed&&typeof data.fed==='object'&&!Array.isArray(data.fed)) ST.fed=data.fed;
+  ST.intro=data.intro===true||ST.found.length>0;
+  ST.sound=data.sound===true;
+  if(data.trips&&typeof data.trips==='object'&&!Array.isArray(data.trips)) ST.trips=data.trips;
+}catch(e){storageWarning='没能读取进度，可以先玩一局。';}
+function save(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(ST));}
+  catch(e){
+    if(!storageWarning) toast('浏览器暂时存不下进度，关闭页面前请留意。');
+    storageWarning='进度只在本次打开时保留。';
+  }
+}
 
 /* =================== 声音（默认关闭） =================== */
 let actx=null;
@@ -671,9 +768,24 @@ let toastT=0;
 function toast(t){const e=$('toast'); e.innerHTML=t; e.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('show'),2600);}
 function addPts(n,why){ST.pts+=n; save(); $('pts').textContent=ST.pts; if(why) toast(`${why}　🔬 +${n}`);}
 $('pts').textContent=ST.pts;
-function openModal(html,onClose){$('sheet').innerHTML=html; $('modal').classList.add('show'); modalClose=onClose||null;}
-let modalClose=null;
-function closeModal(){$('modal').classList.remove('show'); if(modalClose) modalClose(); modalClose=null; if(window.speechSynthesis) speechSynthesis.cancel();}
+let modalClose=null, beforeModal=null;
+function openModal(html,onClose){
+  beforeModal=document.activeElement;
+  $('sheet').innerHTML=html; $('modal').classList.add('show'); modalClose=onClose||null;
+  for(const el of document.querySelectorAll('#hud, .screen.show, nav')) el.inert=true;
+  $('sheet').scrollTop=0;
+  $('sheet').querySelector('button')?.focus({preventScroll:true});
+}
+function closeModal(){
+  if(!$('modal').classList.contains('show')) return;
+  $('modal').classList.remove('show','center');
+  for(const el of document.querySelectorAll('#hud, .screen, nav')) el.inert=false;
+  if(modalClose) modalClose(); modalClose=null;
+  beforeModal?.focus({preventScroll:true});
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  if(cur==='park') runPark();
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape') closeModal();});
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal') closeModal();});
 const DPR=()=>Math.min(window.devicePixelRatio||1,2);
 function sizeCanvas(cv,w,h){const d=DPR(); cv.width=Math.round(w*d); cv.height=Math.round(h*d); cv.style.width=w+'px'; cv.style.height=h+'px'; const x=cv.getContext('2d'); x.setTransform(d,0,0,d,0,0); return x;}
@@ -684,9 +796,19 @@ const has=id=>ST.found.includes(id);
 /* =================== 页面切换 =================== */
 let cur='park';
 function show(id){
+  if(cur==='dig' && id!=='dig'){clearTimeout(DG.factTimer);$('toast').classList.remove('show');}
+  if(cur==='build' && id!=='build'){
+    cancelAnimationFrame(BD.raf); clearTimeout(BD.revealTimer); clearTimeout(BD.infoTimer);
+    if(window.speechSynthesis) speechSynthesis.cancel();
+  }
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('show',s.id===id)); cur=id;
   document.querySelectorAll('.navb').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));
-  $('nav').classList.toggle('hide', id==='dig'||id==='build');
+  const first=id==='park'&&!ST.intro;
+  $('welcome').hidden=!first;
+  $('park').classList.toggle('welcoming',first);
+  $('park').classList.toggle('full',first);
+  $('nav').classList.toggle('hide',first||id==='dig'||id==='build');
+  if(id==='build'||id==='dig') $(id).scrollTop=0;
   if(id==='park') parkEnter(); if(id==='sites') renderSites(); if(id==='dex') renderDex(); if(id==='quiz') quizStart();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]'); if(b){closeModal(); show(b.dataset.tab);}});
@@ -694,9 +816,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tab]'); if
 /* =================== 乐园 =================== */
 const PK={cv:$('parkCv'), ctx:null, w:0, h:0, W:0, camX:0, vel:0, dinos:[], parts:[], smoke:[], scene:null, last:0, drag:null};
 function parkLayout(){
-  const r=$('park').getBoundingClientRect(); PK.w=r.width; PK.h=r.height; PK.ctx=sizeCanvas(PK.cv,PK.w,PK.h);
+  const r=$('park').getBoundingClientRect();
+  if(!r.width||!r.height||(r.width===PK.w&&r.height===PK.h&&PK.dpr===DPR())) return;
+  PK.w=r.width; PK.h=r.height; PK.dpr=DPR(); PK.ctx=sizeCanvas(PK.cv,PK.w,PK.h);
+  const oldW=PK.W;
   PK.W=Math.max(PK.w*2.6,2200); buildScene();
-  PK.dinos.forEach(d=>placeY(d));
+  if(oldW) PK.camX*=PK.W/oldW;
+  PK.dinos.forEach(d=>{d.x*=PK.W/oldW; d.tx*=PK.W/oldW; placeY(d);});
   PK.camX=Math.max(0,Math.min(PK.camX,PK.W-PK.w));
 }
 function rnd(a,b,r=Math.random){return a+(b-a)*r();}
@@ -790,7 +916,13 @@ function drawScene(ctx,t){
     ctx.strokeStyle='#5f8a45'; ctx.lineWidth=2; for(let k=0;k<9;k++){const rx=lx+L.rx*(k<5?-0.95+k*0.05:0.75+(k-5)*0.06), ry=L.y+L.ry*0.2; ctx.beginPath(); ctx.moveTo(rx,ry); ctx.quadraticCurveTo(rx+3,ry-14,rx+1+Math.sin(t+k)*2,ry-26-k%3*4); ctx.stroke();}
   }
   // 树
-  sc.trees.forEach(tr=>{const x=tr.x-cx; if(x<-150||x>w+150) return; const sp=plantSprite(tr.type,Math.round(tr.s*20)/20); ctx.drawImage(sp.c,x-sp.w/2,tr.y-sp.h+4,sp.w,sp.h);});
+  sc.trees.forEach(tr=>{
+    const x=tr.x-cx;
+    if(x<-150||x>w+150) return;
+    if(!ST.intro&&tr.s>1.15&&Math.abs(x-w/2)<w*.31) return;
+    const sp=plantSprite(tr.type,Math.round(tr.s*20)/20);
+    ctx.drawImage(sp.c,x-sp.w/2,tr.y-sp.h+4,sp.w,sp.h);
+  });
   // 石头、草、花
   sc.rocks.forEach(r=>{const x=r.x-cx; if(x<-30||x>w+30) return; ctx.fillStyle='#b9ad93'; ctx.beginPath(); ctx.ellipse(x,r.y,r.r*1.4,r.r*0.8,0,Math.PI,0); ctx.fill(); ctx.fillStyle='#a3977d'; ctx.fillRect(x-r.r*1.4,r.y-1,r.r*2.8,2);});
   ctx.lineCap='round';
@@ -811,7 +943,13 @@ function placeY(d){
 function addParkDino(id,enter){
   const sp=SP[id]; if(PK.dinos.some(d=>d.sp.id===id)) return;
   const d={sp, lane:Math.random(), x:enter? PK.camX+PK.w+120 : 150+Math.random()*(PK.W-300), dir:enter?-1:(Math.random()<0.5?-1:1), st:'walk', timer:0, phase:Math.random()*6, t0:Math.random()*20, tx:0, hop:0};
-  placeY(d); d.tx = enter? PK.camX+PK.w*0.6 : pickTarget(d); PK.dinos.push(d);
+  // 重开游戏或送新恐龙入园时，让它出现在眼前，方便直接喂食。
+  if(enter||!PK.dinos.length){
+    const b=bbox(sp);
+    d.x=PK.camX+PK.w*(enter ? 0.65 : 0.5)-d.dir*(b.x+b.w/2)*dinoScale(d);
+    d.st='idle'; d.timer=4;
+  }
+  placeY(d); d.tx=pickTarget(d); PK.dinos.push(d);
 }
 function pickTarget(d){return Math.max(120,Math.min(PK.W-120, d.x+(Math.random()<0.5?-1:1)*(150+Math.random()*450)));}
 function depth(d){return d.sp.gait==='fly'?0.85:0.72+0.28*d.lane;}
@@ -846,9 +984,25 @@ function hitDino(px,py){
     if(px>=x0-10 && px<=x0+b.w*k+10 && py>=y0-10 && py<=y0+b.h*k+10) return d;}
   return null;
 }
+function drawWelcome(ctx,t){
+  const w=PK.w, h=PK.h;
+  const span=Math.min(w*.98,h*1.28,1180);
+  function animal(id,x,foot,width,flip){
+    const b=bbox(SP[id]), scale=width/b.w;
+    ctx.save(); ctx.translate(x,foot); ctx.scale(flip?-scale:scale,scale);
+    ctx.translate(-b.x-b.w/2,0);
+    ctx.beginPath(); ctx.ellipse(b.x+b.w*.55,0,b.w*.35,5,0,0,Math.PI*2);
+    ctx.fillStyle='rgba(53,62,28,.18)';ctx.fill();
+    drawDino(ctx,SP[id],{t});ctx.restore();
+  }
+  const floor=h<=510?h*.73:Math.min(h*.76,h*.62+span*.16);
+  animal('trex',w/2-span*.215,floor,span*.51,false);
+  animal('tri',w/2+span*.235,floor+span*.035,span*.46,true);
+}
 function parkFrame(ts){
-  if(cur!=='park'){PK.running=false; return;}
+  if(cur!=='park'||$('modal').classList.contains('show')){PK.running=false;return;}
   requestAnimationFrame(parkFrame);
+  if(PK.last && ts-PK.last < (PK.drag||Math.abs(PK.vel)>10?15:31)) return;
   const t=ts/1000, dt=Math.min(0.05,(ts-(PK.last||ts))/1000); PK.last=ts; PK.t=t;
   if(!PK.drag && Math.abs(PK.vel)>0.5){PK.camX-=PK.vel*dt; PK.vel*=Math.pow(0.04,dt);}
   PK.camX=Math.max(0,Math.min(PK.camX,PK.W-PK.w));
@@ -857,6 +1011,7 @@ function parkFrame(ts){
   PK.smoke.forEach(p=>{p.y-=dt*7; p.x+=dt*4; p.r+=dt*2.4; p.a-=dt*0.045;}); PK.smoke=PK.smoke.filter(p=>p.a>0);
   updateDinos(dt);
   const ctx=PK.ctx; drawScene(ctx,t);
+  if(!ST.intro) drawWelcome(ctx,t);
   PK.dinos.filter(d=>d.sp.gait!=='fly').sort((a,b)=>a.y-b.y).forEach(d=>drawParkDino(ctx,d,t));
   drawFront(ctx);
   PK.dinos.filter(d=>d.sp.gait==='fly').forEach(d=>drawParkDino(ctx,d,t));
@@ -867,11 +1022,14 @@ function parkFrame(ts){
   if(PK.sel){const d=PK.sel, b=bbox(d.sp), k=dinoScale(d); const x=d.x-PK.camX+d.dir*(b.x+b.w*0.6)*k, y=d.y+b.y*k-14+(d.sp.gait==='fly'?Math.sin(t*0.8+d.t0)*12:0);
     ctx.font='bold 18px sans-serif'; const tw=ctx.measureText(d.sp.name).width; ctx.fillStyle='rgba(255,253,247,.95)'; ctx.beginPath(); ctx.roundRect(x-tw/2-12,y-24,tw+24,32,16); ctx.fill(); ctx.fillStyle='#3b4636'; ctx.textAlign='center'; ctx.fillText(d.sp.name,x,y-2);}
 }
+function runPark(){
+  if(!PK.running){PK.running=true; PK.last=0; requestAnimationFrame(parkFrame);}
+}
 function parkEnter(){
-  if(!PK.scene) parkLayout();
+  parkLayout();
   ST.found.forEach(id=>addParkDino(id,false));
   $('emptyPark').style.display=ST.found.length?'none':'block';
-  if(!PK.running){PK.running=true; PK.last=0; requestAnimationFrame(parkFrame);}
+  runPark();
 }
 (function parkInput(){
   const cv=PK.cv; let down=null;
@@ -885,10 +1043,14 @@ function parkEnter(){
 /* ---------- 喂食面板 ---------- */
 let sheetAnim=0;
 function animCanvas(cv,sp,mode){
-  const w=cv.clientWidth||600, h=cv.clientHeight||240, x=sizeCanvas(cv,w,h);
-  const loop=ts=>{if(!cv.isConnected||!$('modal').classList.contains('show')) return; x.clearRect(0,0,w,h);
-    const g=x.createLinearGradient(0,h*0.8,0,h); x.fillStyle='rgba(160,200,120,.25)'; x.fillRect(0,h*0.8,w,h*0.2);
-    fitDraw(x,sp,w,h,{t:ts/1000,mode:mode||'live'},14); sheetAnim=requestAnimationFrame(loop);};
+  const h=cv.clientHeight||240; let w=0,x,last=0;
+  const loop=ts=>{if(!cv.isConnected||!$('modal').classList.contains('show')) return;
+    sheetAnim=requestAnimationFrame(loop);
+    if(ts-last<31) return; last=ts;
+    if(w!==cv.clientWidth){w=cv.clientWidth; x=sizeCanvas(cv,w,h);cv.style.width='100%';}
+    x.clearRect(0,0,w,h);
+    x.fillStyle='rgba(160,200,120,.25)'; x.fillRect(0,h*0.8,w,h*0.2);
+    fitDraw(x,sp,w,h,{t:ts/1000,mode:mode||'live'},14);};
   cancelAnimationFrame(sheetAnim); sheetAnim=requestAnimationFrame(loop);
 }
 function openDino(d){
@@ -926,6 +1088,7 @@ function siteScene(cv,pid){
   for(let k=0;k<4;k++){const y0=h*(0.45+k*0.15); x.fillStyle=p.rock[Math.min(2,k)]; if(k===3) x.fillStyle=p.soil; x.beginPath(); x.moveTo(0,h); for(let xx=0;xx<=w;xx+=20) x.lineTo(xx,y0+Math.sin(xx*0.03+k)*5+R()*3); x.lineTo(w,h); x.closePath(); x.fill();}
   const ids=SITE_ORDER[pid].filter(i=>i!=='ptero'); const sp=SP[ids[Math.floor(R()*ids.length)]];
   x.globalAlpha=0.85; x.save(); x.translate(w*0.22,h*0.5); fitDraw(x,sp,w*0.56,h*0.46,{mode:'fossil'},2); x.restore(); x.globalAlpha=1;
+  cv.style.width='100%';
 }
 function renderSites(){
   const L=$('siteList'); L.innerHTML='';
@@ -935,7 +1098,14 @@ function renderSites(){
     el.innerHTML=`<div class="pic"><canvas></canvas></div><div class="info"><b>${p.name}考察地</b><div class="t">${p.time}</div>
       <div class="bar"><i style="width:${n/ids.length*100}%"></i></div><div class="t" style="margin:6px 0 0">已发现 ${n} / ${ids.length} 种</div></div>
       ${open?'':`<div class="lock"><span class="big">🔒</span>需要 ${cost} 研究点解锁<span style="font-size:16px;font-weight:400">${ST.pts>=cost?'点一下就能解锁！':'你现在有 '+ST.pts+' 点'}</span></div>`}`;
-    L.appendChild(el); requestAnimationFrame(()=>siteScene(el.querySelector('canvas'),pid));
+    const trip=ST.trips[pid];
+    if(open&&trip){
+      const label=document.createElement('span');label.className='resume';
+      label.textContent=trip.order?`继续拼骨架 · 已拼 ${trip.placed.length} / 6 块`:
+        `继续挖掘 · 已找到 ${trip.cells.filter(c=>c.bone&&c.open).length} / 6 块`;
+      el.querySelector('.info').appendChild(label);
+    }
+    L.appendChild(el); requestAnimationFrame(()=>{if(cur==='sites'&&el.isConnected)siteScene(el.querySelector('canvas'),pid);});
     el.onclick=()=>{
       if(!open){ if(ST.pts>=cost){ST.pts-=cost; ST.unlocked.push(pid); save(); $('pts').textContent=ST.pts; sHappy(); toast(`🔓 ${p.name}考察地解锁啦！`); renderSites();} else toast(`还差 ${cost-ST.pts} 个研究点。喂恐龙、答题都能得到哦`); return; }
       startDig(pid);
@@ -951,29 +1121,46 @@ const BONUS={
   leaf:{n:'蕨类化石', svg:'<svg viewBox="0 0 40 40"><path d="M10 32 Q20 20 31 8" fill="none" stroke="#6b7a4a" stroke-width="2.2"/>'+[0,1,2,3,4,5].map(k=>{const x=12+k*3.4,y=29-k*3.8;return `<path d="M${x} ${y} q-6 -2 -8 -7 M${x} ${y} q6 2 8 -1" stroke="#6b7a4a" stroke-width="1.8" fill="none"/>`}).join('')+'</svg>', fact:'蕨类植物在恐龙时代到处都是，是很多植食恐龙的食物。'},
 };
 const BONE_SVG='<svg viewBox="0 0 40 40"><g transform="rotate(-35 20 20)" fill="#f5ecd6" stroke="#9c815a" stroke-width="1.8"><rect x="9" y="16.5" width="22" height="7" rx="3"/><circle cx="9" cy="16" r="4.2"/><circle cx="9" cy="24" r="4.2"/><circle cx="31" cy="16" r="4.2"/><circle cx="31" cy="24" r="4.2"/><rect x="9" y="17.5" width="22" height="5" stroke="none"/></g></svg>';
-const DG={};
+const DG={}, COLUMNS=9, ROWS=6, BONES=6;
+// 只保留可恢复的考察。旧版存档没有 trips，发现记录与研究点照常读取。
+function validTrip(pid,t){
+  if(!ST.unlocked.includes(pid)||!SITE_ORDER[pid].includes(t?.sp)) return false;
+  const indices=a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(i=>Number.isInteger(i)&&i>=0&&i<BONES);
+  if(t.order) return indices(t.order)&&t.order.length===BONES&&indices(t.placed)&&t.placed.length<BONES;
+  return Number.isInteger(t.taps)&&t.taps>=0&&t.taps<=COLUMNS*ROWS&&Array.isArray(t.cells)&&t.cells.length===COLUMNS*ROWS&&
+    t.cells.every(c=>typeof c?.bone==='boolean'&&typeof c.open==='boolean'&&
+      (c.bonus===null||(!c.bone&&typeof c.bonus==='string'&&Object.hasOwn(BONUS,c.bonus))))&&
+    t.cells.filter(c=>c.bone).length===BONES&&t.cells.some(c=>c.bone&&!c.open);
+}
+for(const [pid,t] of Object.entries(ST.trips)) if(!validTrip(pid,t)) delete ST.trips[pid];
 function startDig(pid){
   const order=SITE_ORDER[pid], next=order.find(id=>!has(id));
-  const C=9, R=6, N=6;
-  Object.assign(DG,{pid, sp: next||order[Math.floor(Math.random()*order.length)], C, R, N, taps:0, bones:0, done:false, bonusGot:0, cells:Array.from({length:C*R},()=>({bone:false,bonus:null,open:false}))});
+  const C=COLUMNS, R=ROWS, N=BONES, trip=ST.trips[pid];
+  Object.assign(DG,{pid,sp:trip?.sp||next||order[Math.floor(Math.random()*order.length)],C,R,N,taps:trip?.taps||0,done:false});
+  if(trip?.order){startBuild(trip.sp);return;}
+  DG.cells=trip?.cells||newGrid(C,R,N);
+  DG.bones=DG.cells.filter(c=>c.bone&&c.open).length;
+  show('dig'); renderGrid(true); updDig();
+  $('toBuild').style.display='none';
+  $('digHint').innerHTML=`敲开石块，找齐 <b>${N} 块骨头</b>。数字告诉你，周围 8 格里有几块骨头。`;
+}
+function newGrid(C,R,N){
+  const cells=Array.from({length:C*R},()=>({bone:false,bonus:null,open:false}));
   // 骨头连成一片（像真的化石一样躺在一起）
   const start=(1+Math.floor(Math.random()*(R-2)))*C+1+Math.floor(Math.random()*(C-2)), set=new Set([start]);
   while(set.size<N){const arr=[...set], c=arr[Math.floor(Math.random()*arr.length)], x=c%C, y=Math.floor(c/C), dirs=[[1,0],[-1,0],[0,1],[0,-1]], [dx,dy]=dirs[Math.floor(Math.random()*4)];
     const nx=x+dx, ny=y+dy; if(nx>=0&&nx<C&&ny>=0&&ny<R) set.add(ny*C+nx);}
-  set.forEach(i=>DG.cells[i].bone=true);
+  set.forEach(i=>cells[i].bone=true);
   const keys=shuffle(Object.keys(BONUS)).slice(0,3); let k=0;
-  while(k<3){const i=Math.floor(Math.random()*C*R); if(!DG.cells[i].bone&&!DG.cells[i].bonus){DG.cells[i].bonus=keys[k++];}}
-  show('dig'); renderGrid(true); updDig();
-  $('toBuild').style.display='none';
-  $('digHint').innerHTML=`点一下石块就能敲开。<b>数字</b>告诉你：它周围的 8 格里藏着几块骨头。用数字推理，少敲几锤就能找全 ${N} 块骨头！`;
+  while(k<3){const i=Math.floor(Math.random()*C*R); if(!cells[i].bone&&!cells[i].bonus){cells[i].bonus=keys[k++];}}
+  return cells;
 }
 function neighbors(i){const C=DG.C,R=DG.R,x=i%C,y=Math.floor(i/C),o=[]; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){if(!dx&&!dy) continue; const nx=x+dx,ny=y+dy; if(nx>=0&&nx<C&&ny>=0&&ny<R) o.push(ny*C+nx);} return o;}
 function renderGrid(init){
   const g=$('grid'), p=PERIODS[DG.pid];
   if(init){
-    const maxW=Math.min(window.innerWidth-32,720), maxH=window.innerHeight-300, cell=Math.max(34,Math.min((maxW-20)/DG.C-5,(maxH-20)/DG.R-5));
-    g.style.gridTemplateColumns=`repeat(${DG.C}, ${cell}px)`; g.style.width=(cell+5)*DG.C+15+'px';
     g.innerHTML=''; DG.cells.forEach((c,i)=>{const b=document.createElement('button'); b.className='cell';
+      b.setAttribute('aria-label',`第${Math.floor(i/DG.C)+1}行第${i%DG.C+1}列石块`);
       const y=Math.floor(i/DG.C), col=p.rock[Math.min(2,Math.floor(y/2))], R=seeded(i*7+3);
       b.dataset.bg=`radial-gradient(circle at ${20+R()*60}% ${20+R()*60}%, rgba(255,255,255,.22) 0 8%, transparent 9%), radial-gradient(circle at ${R()*100}% ${R()*100}%, rgba(0,0,0,.10) 0 6%, transparent 7%), linear-gradient(${135+R()*40}deg, ${col}, ${shade(col,0.9)})`;
       b.style.background=b.dataset.bg; b.onclick=()=>digCell(i,true); g.appendChild(b);});
@@ -981,26 +1168,39 @@ function renderGrid(init){
   DG.cells.forEach((c,i)=>{const b=g.children[i]; if(!c.open||b.dataset.shown) return; b.dataset.shown=1; b.classList.add('open');
     b.style.background=`radial-gradient(circle at 50% 40%, ${shade(p.soil,1.15)}, ${p.soil})`;
     if(c.bone) b.innerHTML=BONE_SVG; else if(c.bonus) b.innerHTML=BONUS[c.bonus].svg;
-    else {const n=neighbors(i).filter(j=>DG.cells[j].bone).length; if(n){b.textContent=n; b.classList.add('n'+n);}}});
+    else {const n=neighbors(i).filter(j=>DG.cells[j].bone).length; if(n){b.textContent=n; b.classList.add('n'+n);}}
+    b.setAttribute('aria-label',c.bone?'骨头':c.bonus?BONUS[c.bonus].n:`周围有${b.textContent||0}块骨头`);
+    b.setAttribute('aria-disabled','true');
+  });
 }
 function digCell(i,user){
   const c=DG.cells[i]; if(c.open||DG.done) return; c.open=true;
   if(user){DG.taps++; sTap();}
   if(c.bone){DG.bones++; if(user) sFind();}
-  else if(c.bonus){DG.bonusGot++; addPts(5,`挖到了${BONUS[c.bonus].n}！`); setTimeout(()=>toast(`${BONUS[c.bonus].n}：${BONUS[c.bonus].fact}`),2700);}
+  else if(c.bonus){
+    ST.pts+=5; $('pts').textContent=ST.pts;
+    toast(`挖到了${BONUS[c.bonus].n}！　🔬 +5`);
+    clearTimeout(DG.factTimer);
+    DG.factTimer=setTimeout(()=>toast(`${BONUS[c.bonus].n}：${BONUS[c.bonus].fact}`),2700);
+  }
   else if(neighbors(i).filter(j=>DG.cells[j].bone).length===0){ neighbors(i).forEach(j=>{if(!DG.cells[j].bone) digCell(j,false);}); }
-  if(user){renderGrid(false); updDig();}
-  if(DG.bones===DG.N && !DG.done && user) finishDig();
+  if(!user) return;
+  updDig();
+  if(DG.bones===DG.N){finishDig();return;}
+  renderGrid(false);
+  ST.trips[DG.pid]={sp:DG.sp,cells:DG.cells,taps:DG.taps};
+  save();
 }
 function updDig(){$('digBones').textContent=`🦴 ${DG.bones}/${DG.N}`; $('digTaps').textContent=`⛏️ ${DG.taps} 锤`;}
 function finishDig(){
-  DG.done=true; ST.digs++; const extra=DG.taps-DG.N, stars=extra<=8?3:extra<=16?2:1; DG.stars=stars; save();
-  renderGrid(false); setTimeout(()=>{
-    DG.cells.forEach(c=>c.open=true); renderGrid(false);
-    addPts(stars*5,`${'⭐'.repeat(stars)} 化石全部找到了！`);
-    $('digHint').innerHTML=`🎉 太棒了！你用 <b>${DG.taps}</b> 锤找到了全部 ${DG.N} 块骨头，得到 ${'⭐'.repeat(stars)}。<br>${stars<3?'小技巧：数字为 0 的地方旁边一定没有骨头；骨头通常连在一起。':'你是推理高手！'}　现在把骨头拼起来，看看是什么恐龙吧。`;
-    $('toBuild').style.display='inline-block'; sHappy();
-  },500);
+  clearTimeout(DG.factTimer); DG.done=true; ST.digs++;
+  const extra=DG.taps-DG.N, stars=extra<=8?3:extra<=16?2:1;
+  ST.trips[DG.pid]={sp:DG.sp,order:shuffle([...Array(BONES).keys()]),placed:[]};
+  addPts(stars*5);
+  DG.cells.forEach(c=>c.open=true); renderGrid(false);
+  $('toast').classList.remove('show');
+  $('digHint').innerHTML=`${'⭐'.repeat(stars)} 用 <b>${DG.taps}</b> 锤找齐了骨头！研究点 +${stars*5}。拼起来看看它是谁吧！`;
+  $('toBuild').style.display='inline-block'; sHappy();
 }
 $('toBuild').onclick=()=>startBuild(DG.sp);
 $('digBack').onclick=()=>show('sites');
@@ -1008,36 +1208,68 @@ $('digBack').onclick=()=>show('sites');
 /* =================== 拼骨架 =================== */
 const BD={};
 function startBuild(id){
-  show('build'); const sp=SP[id], cv=$('buildCv');
-  $('buildInfo').style.display='none'; $('buildTip').textContent='把骨头拖到虚线框里对应的位置';
-  const cw=Math.min(window.innerWidth-24,1000), ch=Math.max(360,Math.min(window.innerHeight-150,700));
-  const ctx=sizeCanvas(cv,cw,ch), b=bbox(sp), areaH=ch*0.56;
+  $('build').classList.remove('finished');
+  $('buildInfo').style.display='none';
+  $('buildTip').textContent='拖动骨头，或点一下再点虚线框';
+  Object.assign(BD,{sp:SP[id],cv:$('buildCv'),trip:ST.trips[DG.pid],phase:'build',t0:0,selected:null});
+  show('build'); layoutBuild();
+}
+function layoutBuild(){
+  const {cv,sp,trip}=BD;
+  const {width:cw,height:ch}=cv.getBoundingClientRect();
+  if(!cw||!ch) return;
+  const ctx=sizeCanvas(cv,cw,ch), b=bbox(sp), areaH=ch*($('build').classList.contains('finished')?1:.55);
+  cv.style.width=cv.style.height='';
   const sc=Math.min(cw*0.84/b.w, areaH*0.86/b.h), pad=6, ow=Math.ceil(b.w*sc+pad*2), oh=Math.ceil(b.h*sc+pad*2), d=DPR();
   const mk=(mode)=>{const c=document.createElement('canvas'); c.width=ow*d; c.height=oh*d; const x=c.getContext('2d'); x.scale(d,d); x.translate(pad-b.x*sc,pad-b.y*sc); x.scale(sc,sc); drawDino(x,sp,{mode}); return c;};
   const fossil=mk('fossil'), ghost=mk('sil');
-  const ix=(cw-ow)/2, iy=(areaH-oh)/2+6, N=6, pw=ow/N;
-  const trayY=areaH+8, trayH=ch-trayY-8, ts=Math.min(1,(trayH-16)/oh,(cw-20-(N-1)*10)/ow);
-  const order=shuffle([...Array(N).keys()]); let tx=(cw-(ow*ts+(N-1)*10))/2;
-  const pieces=[...Array(N).keys()].map(k=>({k, sx:k*pw, tx:ix+k*pw, ty:iy, x:0, y:0, s:ts, placed:false}));
-  order.forEach(k=>{const p=pieces[k]; p.x=tx; p.y=trayY+(trayH-oh*ts)/2; tx+=pw*ts+10;});
-  Object.assign(BD,{sp,cv,ctx,cw,ch,fossil,ghost,ix,iy,ow,oh,pw,pieces,ts,trayY,trayH,drag:null,phase:'build',t0:0,sc,pad,b,areaH});
-  cancelAnimationFrame(BD.raf); BD.raf=requestAnimationFrame(buildFrame);
+  const ix=(cw-ow)/2, iy=(areaH-oh)/2, N=BONES, pw=ow/N;
+  const trayY=areaH+4, trayH=Math.max(0,ch-trayY-6), gap=Math.min(12,cw*.018);
+  const slot=Math.min((cw-24)/N,Math.max(56,pw+gap)), ts=Math.max(.1,Math.min(1,(trayH-12)/oh,(slot-gap)/pw));
+  const pieces=Array.from({length:N},(_,k)=>{
+    const center=cw/2+(trip.order.indexOf(k)-(N-1)/2)*slot;
+    return {k,tx:ix+k*pw,ty:iy,x:center-pw*ts/2,y:trayY+(trayH-oh*ts)/2,s:ts,placed:trip.placed.includes(k)};
+  });
+  Object.assign(BD,{ctx,cw,ch,fossil,ghost,ix,iy,ow,oh,pw,pieces,slot,trayY,trayH,drag:null,pointer:null,sc,pad,b,areaH});
+  cancelAnimationFrame(BD.raf); BD.raf=null; redrawBuild();
+}
+// 静止的拼图只在操作或尺寸改变时重绘。恐龙复原后才连续播放动画。
+function redrawBuild(){
+  if(BD.raf==null&&cur==='build') BD.raf=requestAnimationFrame(buildFrame);
 }
 function buildFrame(ts){
-  if(cur!=='build') return; BD.raf=requestAnimationFrame(buildFrame);
-  const {ctx,cw,ch,ix,iy,ow,oh,pw}=BD, t=ts/1000; d=DPR();
+  BD.raf=null;
+  if(cur!=='build') return;
+  if(BD.phase==='reveal'){
+    redrawBuild();
+    if(ts-BD.last<31) return;
+    BD.last=ts;
+  }
+  const {ctx,cw,ch,ix,iy,ow,oh,pw}=BD, t=ts/1000;
   ctx.clearRect(0,0,cw,ch);
   let g=ctx.createLinearGradient(0,0,0,ch); g.addColorStop(0,'#f6efdc'); g.addColorStop(1,'#eadfc4'); ctx.fillStyle=g; ctx.beginPath(); ctx.roundRect(0,0,cw,ch,24); ctx.fill();
   if(BD.phase==='build'){
     ctx.fillStyle='rgba(120,100,70,.10)'; ctx.beginPath(); ctx.roundRect(8,BD.trayY,cw-16,BD.trayH,18); ctx.fill();
     ctx.globalAlpha=0.5; ctx.drawImage(BD.ghost,ix,iy,ow,oh); ctx.globalAlpha=1;
-    ctx.setLineDash([8,8]); ctx.strokeStyle='rgba(140,115,80,.45)'; ctx.lineWidth=2;
-    for(let k=0;k<6;k++){ if(BD.pieces[k].placed) continue; ctx.strokeRect(ix+k*pw+2,iy+2,pw-4,oh-4);} ctx.setLineDash([]);
-    const list=BD.pieces.filter(p=>p.placed).concat(BD.pieces.filter(p=>!p.placed&&p!==BD.drag)); if(BD.drag) list.push(BD.drag);
+    ctx.setLineDash([7,5]); ctx.lineWidth=2;
+    for(const p of BD.pieces){
+      if(p.placed) continue;
+      ctx.strokeStyle=p.k===BD.selected?'#386931':'#9e865e';
+      if(p.k===BD.selected){ctx.fillStyle='#cce8a8aa';ctx.fillRect(p.tx,iy,pw,oh);}
+      ctx.strokeRect(p.tx+2,iy+2,pw-4,oh-4);
+    }
+    ctx.setLineDash([]);
+    const list=BD.pieces.filter(p=>p.k!==BD.drag?.k);
+    if(BD.drag) list.push(BD.drag);
     list.forEach(p=>{const w=pw*p.s, h=oh*p.s; ctx.save(); if(p===BD.drag){ctx.shadowColor='rgba(60,40,20,.3)'; ctx.shadowBlur=18; ctx.shadowOffsetY=8;}
       const x=p.placed?p.tx:p.x, y=p.placed?p.ty:p.y;
-      if(!p.placed){ctx.fillStyle='rgba(255,255,255,.55)'; ctx.beginPath(); ctx.roundRect(x,y,w,h,10); ctx.fill();}
-      ctx.drawImage(BD.fossil,p.sx*d,0,pw*d,oh*d,x,y,w,h); ctx.restore();});
+      if(!p.placed){
+        const bg=p===BD.drag?w:Math.max(w,BD.slot-6);
+        ctx.fillStyle='rgba(255,255,255,.75)'; ctx.beginPath(); ctx.roundRect(x+(w-bg)/2,y,bg,h,8); ctx.fill();
+        if(p.k===BD.selected){ctx.strokeStyle='#46783b';ctx.lineWidth=3;ctx.stroke();}
+      }
+      const sw=BD.fossil.width/BONES;
+      ctx.drawImage(BD.fossil,p.k*sw,0,sw,BD.fossil.height,x,y,p.placed?pw:w,p.placed?oh:h); ctx.restore();});
   } else {
     const k=Math.min(1,(t-BD.t0)/1.8);
     ctx.globalAlpha=1-k; ctx.drawImage(BD.fossil,ix,iy,ow,oh); ctx.globalAlpha=k;
@@ -1047,32 +1279,68 @@ function buildFrame(ts){
     if(k<1){ctx.fillStyle=`rgba(255,250,220,${0.5*Math.sin(k*Math.PI)})`; ctx.beginPath(); ctx.roundRect(0,0,cw,ch,24); ctx.fill();}
   }
 }
-var d=1;
+function placeBone(p){
+  p.placed=true; BD.selected=null;
+  BD.trip.placed.push(p.k); sFind();
+  if(BD.trip.placed.length===BONES) buildDone();
+  else save();
+  redrawBuild();
+}
 (function buildInput(){
-  const cv=$('buildCv'); let off=null;
+  const cv=$('buildCv');
   const pos=e=>{const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top};};
-  cv.addEventListener('pointerdown',e=>{if(BD.phase!=='build') return; const m=pos(e);
-    const cands=BD.pieces.filter(p=>!p.placed).reverse(); for(const p of cands){const w=BD.pw*p.s,h=BD.oh*p.s; if(m.x>=p.x&&m.x<=p.x+w&&m.y>=p.y&&m.y<=p.y+h){
-      const fx=(m.x-p.x)/w, fy=(m.y-p.y)/h; p.s=1; off={x:fx*BD.pw,y:fy*BD.oh}; p.x=m.x-off.x; p.y=m.y-off.y; BD.drag=p; cv.setPointerCapture(e.pointerId); sTap(); break;}}});
-  cv.addEventListener('pointermove',e=>{if(!BD.drag) return; const m=pos(e); BD.drag.x=m.x-off.x; BD.drag.y=m.y-off.y;});
-  const up=()=>{const p=BD.drag; if(!p) return; BD.drag=null;
-    if(Math.hypot(p.x-p.tx,p.y-p.ty)<Math.max(50,BD.pw*0.6)){p.placed=true; sFind(); if(BD.pieces.every(q=>q.placed)) buildDone();}};
-  cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+  cv.addEventListener('pointerdown',e=>{
+    if(BD.phase!=='build'||BD.pointer||e.button!==0) return;
+    const m=pos(e);
+    if(m.y<BD.trayY){
+      const p=BD.pieces[BD.selected];
+      if(p&&!p.placed&&Math.abs(m.x-p.tx-BD.pw/2)<=Math.max(20,BD.pw/2)&&m.y>=p.ty-10&&m.y<=p.ty+BD.oh+10) placeBone(p);
+      return;
+    }
+    const p=BD.pieces.find(p=>!p.placed&&Math.abs(m.x-p.x-BD.pw*p.s/2)<BD.slot/2);
+    if(!p) return;
+    BD.pointer={id:e.pointerId,p,start:m,dx:Math.max(0,Math.min(BD.pw,(m.x-p.x)/p.s)),dy:Math.max(0,Math.min(BD.oh,(m.y-p.y)/p.s))};
+    BD.selected=p.k;
+    cv.setPointerCapture(e.pointerId); sTap(); redrawBuild();
+  });
+  cv.addEventListener('pointermove',e=>{
+    const a=BD.pointer;
+    if(a?.id!==e.pointerId) return;
+    const m=pos(e);
+    if(!BD.drag&&Math.hypot(m.x-a.start.x,m.y-a.start.y)<6) return;
+    // 拖动副本，原件的托盘坐标不变，松手或取消即可归位。
+    BD.drag={...a.p,x:m.x-a.dx,y:m.y-a.dy,s:1}; redrawBuild();
+  });
+  function release(e){
+    const a=BD.pointer;
+    if(a?.id!==e.pointerId) return;
+    const m=pos(e), p=a.p;
+    BD.pointer=null; BD.drag=null;
+    if(e.type!=='pointerup') BD.selected=null;
+    else if(m.y<BD.trayY&&Math.abs(m.x-a.dx-p.tx)<=Math.max(24,BD.pw*.7)&&Math.abs(m.y-a.dy-p.ty)<=Math.max(36,BD.oh*.4)) placeBone(p);
+    redrawBuild();
+  }
+  for(const type of ['pointerup','pointercancel','lostpointercapture']) cv.addEventListener(type,release);
+  window.addEventListener('blur',()=>{
+    if(BD.pointer){BD.drag=BD.pointer=BD.selected=null;redrawBuild();}
+  });
 })();
 function buildDone(){
   const sp=BD.sp, isNew=!has(sp.id);
   $('buildTip').textContent='骨架拼好了！';
-  setTimeout(()=>{BD.phase='reveal'; BD.t0=performance.now()/1000; sHappy();},500);
-  if(isNew){ST.found.push(sp.id); save(); addPts(10);}
-  setTimeout(()=>{
+  delete ST.trips[DG.pid];
+  if(isNew){ST.found.push(sp.id); addPts(10);} else save();
+  BD.revealTimer=setTimeout(()=>{BD.phase='reveal'; BD.t0=performance.now()/1000; sHappy();redrawBuild();},500);
+  BD.infoTimer=setTimeout(()=>{
     const f=sp.facts[Math.floor(Math.random()*sp.facts.length)];
     $('buildInfo').innerHTML=`<h3>${isNew?'🎉 新发现：':'又是一具'}${sp.name}${isNew?'！':'化石'}</h3><div class="latin">${sp.latin}</div>
       <div class="tags"><span class="tag">🕰️ ${PERIODS[sp.period].name}</span><span class="tag">📏 ${sp.len}</span><span class="tag">⚖️ ${sp.wt}</span><span class="tag">🍽️ ${sp.dietTxt}</span><span class="tag">📍 ${sp.place}</span></div>
       <div class="fact">💡 ${f}</div>
       <div class="row">${isNew?'<button class="btn" id="sendPark">送它去乐园 ➜</button>':'<button class="btn" id="sendPark">回到乐园</button>'}<button class="btn light" id="digAgain">再去考察</button></div>`;
     $('buildInfo').style.display='block';
+    $('build').classList.add('finished'); layoutBuild();
     say((isNew?'新发现，':'')+sp.name+'。'+f);
-    $('sendPark').onclick=()=>{show('park'); if(isNew){PK.dinos=PK.dinos.filter(x=>x.sp.id!==sp.id); addParkDino(sp.id,true); toast(`${sp.name}住进了恐龙乐园！`);}};
+    $('sendPark').onclick=()=>{show('park'); if(isNew){PK.vel=0; PK.dinos=PK.dinos.filter(x=>x.sp.id!==sp.id); addParkDino(sp.id,true); toast(`${sp.name}住进了恐龙乐园！`);}};
     $('digAgain').onclick=()=>show('sites');
   },2300);
 }
@@ -1142,25 +1410,58 @@ function quizNext(){
 $('setBtn').onclick=()=>{
   openModal(`<div class="sheetTitle">⚙️ 设置</div>
    <p class="msg">声音：${ST.sound?'开':'关'}（右上角 🔇/🔊 也可以切换）</p>
+   <p class="msg">${storageWarning||'考察进度会自动保存在这个浏览器里。'}</p>
    <div class="row"><button class="btn light" id="tSnd">${ST.sound?'关闭声音':'打开声音'}</button><button class="btn light" id="howBtn">怎么玩？</button></div>
    <p class="msg" style="font-size:15px;color:#8a8576;margin-top:20px">家长用：清空所有进度（发现的恐龙和研究点）</p>
    <div class="row"><button class="btn light" id="rstBtn" style="font-size:16px">清空进度</button><button class="btn" id="closeSet">好的</button></div>`);
   $('tSnd').onclick=()=>{$('sndBtn').click(); closeModal();};
   $('howBtn').onclick=()=>{closeModal(); intro();};
   $('closeSet').onclick=closeModal;
-  let armed=false; $('rstBtn').onclick=e=>{if(!armed){armed=true; e.target.textContent='再按一次确认清空'; return;} localStorage.removeItem(SAVE_KEY); location.reload();};
+  let armed=false; $('rstBtn').onclick=e=>{
+    if(!armed){armed=true; e.target.textContent='再按一次确认清空'; return;}
+    try{localStorage.removeItem(SAVE_KEY);}catch(e){if(!storageWarning){toast('没能清空进度，请检查浏览器设置。');return;}}
+    location.reload();
+  };
 };
 function intro(){
   openModal(`<div style="text-align:center;font-size:54px">🦕🔍🦖</div><div class="sheetTitle">欢迎来到恐龙考察营！</div>
    <p class="msg" style="text-align:left">你是新来的小考察员，任务是把恐龙“请回来”：</p>
    <ul class="facts"><li>⛏️ <b>考察</b>：在岩层里敲石块找化石。数字告诉你周围藏着几块骨头。</li><li>🦴 <b>拼骨架</b>：把骨头拼好，恐龙就会复原！</li><li>🏞️ <b>乐园</b>：复原的恐龙会住进乐园。点一下恐龙可以喂它。</li><li>📖 <b>图鉴</b> 和 ❓ <b>问答</b>：了解每一只恐龙的真实知识。</li><li>🔬 <b>研究点</b>：喂恐龙、答题、挖到宝贝都能得到，用来解锁更古老的考察地。</li></ul>
    <p class="msg">这里没有时间限制，也不会输，慢慢玩就好。</p>
-   <div class="row"><button class="btn" id="goBtn">出发！</button></div>`);
-  $('goBtn').onclick=()=>{ST.intro=true; save(); closeModal(); show(ST.found.length?'park':'sites');};
+   <div class="row"><button class="btn" id="closeHelp">知道了</button></div>`);
+  $('closeHelp').onclick=closeModal;
 }
-window.addEventListener('resize',()=>{clearTimeout(window._rz); window._rz=setTimeout(()=>{if(PK.scene){parkLayout();}},250);});
-show('park');
-if(!ST.intro) intro();
+function gamesMenu(){
+  const local=location.protocol==='file:';
+  const games=[
+    [local?'grow-offline.html':'grow.html','恐龙长大记 3D','边吃边长大，还能变成翼龙','ptero'],
+    ['fossil.html','恐龙挖化石','用刷子找出沙子里的骨头','trex'],
+    [local?'puzzle-offline.html':'puzzle/','恐龙拼图','把碎片拼成恐龙画','steg'],
+    ['emotions.html','情绪小恐龙','猜猜小恐龙的心情','tri'],
+    ['chores.html','恐龙小帮手','一起洗手、刷牙、做家务','para'],
+    ['playground.html','恐龙小乐园','喂恐龙，翻牌找朋友','brach']
+  ];
+  openModal(`<h2 class="gamesTitle">更多游戏<button id="gamesBack">返回</button></h2>`+
+    games.map(([href,name,desc])=>`<a class="gameLink" href="${href}"><span class="pic"></span><span><b>${name}</b><small>${desc}</small></span></a>`).join(''));
+  $('modal').classList.add('center');
+  $('gamesBack').onclick=closeModal;
+  document.querySelectorAll('.gameLink .pic').forEach((el,i)=>{
+    el.appendChild(miniCanvas(SP[games[i][3]],i===1?'fossil':'live',150,94));
+  });
+}
+$('gamesBtn').onclick=$('moreGames').onclick=gamesMenu;
+$('goBtn').onclick=()=>{ST.intro=true; save(); show('sites');};
+let layoutFrame;
+window.addEventListener('resize',()=>{
+  cancelAnimationFrame(layoutFrame);
+  layoutFrame=requestAnimationFrame(()=>{
+    if(cur==='park') parkLayout();
+    if(cur==='build') layoutBuild();
+    if(cur==='sites') document.querySelectorAll('.site canvas').forEach((cv,i)=>siteScene(cv,Object.keys(SITE_ORDER)[i]));
+  });
+});
+show(ST.intro&&!ST.found.length?'sites':'park');
+if(storageWarning) toast(storageWarning);
 </script>
 </body>
 </html>

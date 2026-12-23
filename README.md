@@ -2,6 +2,10 @@
 
 **游戏大厅**：所有游戏的入口 → `games.html`（在线：https://explorerq9-boop.github.io/dino-camp/games.html ，可以存成书签给孩子用）
 
+打开[游戏首页](https://explorerq9-boop.github.io/dino-camp/)，点「去挖化石」开始考察，或点「更多游戏」选择下面的其他游戏。回到乐园后，也可以从底部的「更多」进入。
+
+整套离线玩时，把 `index.html`、`grow-offline.html`、`fossil.html`、`puzzle-offline.html`、`emotions.html`、`chores.html` 和 `playground.html` 放在同一个文件夹里，双击 `index.html`。只玩考察营时，单独一个 `index.html` 就够了。
+
 - **恐龙考察营**：挖化石、拼骨架、恐龙乐园 → `index.html`（在线玩：https://explorerq9-boop.github.io/dino-camp/ ）
 - **恐龙长大记 3D**：吃东西长大、一路进化 → `grow.html`（在线玩：https://explorerq9-boop.github.io/dino-camp/grow.html ）
 - **情绪小恐龙**：认识开心、难过、生气、害怕、惊讶、平静，学平静下来的小办法 → `emotions.html`（在线玩：https://explorerq9-boop.github.io/dino-camp/emotions.html ）
@@ -20,16 +24,28 @@
 
 ## 玩法
 - ⛏️ **考察挖掘**：在岩层里敲石块，数字告诉你周围 8 格藏着几块骨头，靠推理找全 6 块化石骨头。
-- 🦴 **拼骨架**：把骨头拖回正确位置，恐龙就会复原。
+- 🦴 **拼骨架**：拖动骨头，或者先点骨头，再点绿色虚线框。没放对的骨头会回到托盘。拼好以后，恐龙就会复原。
 - 🏞️ **恐龙乐园**：复原的恐龙住进可拖动的大场景，点它可以喂食。
 - 📖 **图鉴** / ❓ **问答**：16 种恐龙（含翼龙）的真实知识。
 - 🔬 **研究点**：用来解锁侏罗纪、三叠纪考察地。
 
 ## 设计原则
-没有倒计时、不会输、没有闪光；声音默认关闭；进度自动保存在浏览器里。
+没有倒计时，不会输，没有闪光，声音默认关闭。每个考察地分别保存挖掘和拼骨架的进度，再次选择同一考察地就能继续。浏览器禁止本地存储时仍可玩，关闭页面后无法保留进度。不同浏览器、线上版和离线版之间不共享存档。
 
 ## 运行
 直接用浏览器打开 `index.html`。
+
+### 开发者回归测试
+
+安装 Node.js 和 Chrome，在仓库根目录执行下面的命令。Playwright 只用于测试，游戏运行时不需要安装依赖。
+
+```sh
+npm install --no-save --package-lock=false playwright
+node tests/camp.cjs
+node tests/fossil.cjs
+```
+
+测试会在独立的浏览器环境中检查触摸、横竖屏切换、进度恢复、快速切换场景和沙层采样结果。
 
 ## 恐龙长大记 3D
 用 WebGL 做的 3D 卡通风格版本。电脑和手机都能玩：`grow.html` 在线打开（模型放在 `grow-assets/` 里，加载快）；`grow-offline.html` 是把模型都装在一个文件里的离线版。手机需要 iOS 15 / Android Chrome 90 以上。
